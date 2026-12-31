@@ -20,7 +20,7 @@ class RequestLogMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         request_id = str(uuid.uuid4())
         started = time.perf_counter()
-        logger = logging.getLogger("scamshield.request")
+        logger = logging.getLogger("parakhi.request")
         try:
             response = await call_next(request)
         except Exception:

@@ -1,6 +1,6 @@
-# ScamShield India (Parakhi)
+# Parakhi
 
-Paste a link, a message, or a UPI QR code. ScamShield says how risky it looks, why, and what to do next.
+Paste a link, a message, or a UPI QR code. Parakhi says how risky it looks, why, and what to do next.
 
 It combines clear rules, threat lists, a small text classifier and safe network checks. Every warning comes with a reason.
 
@@ -12,7 +12,7 @@ It combines clear rules, threat lists, a small text classifier and safe network 
 backend/       FastAPI API, rules, scoring, auth, history, safe fetcher, ML model
 frontend/      React + TypeScript + Vite + Tailwind web app
 extension/     Chrome Manifest V3 extension
-docs/          API, architecture and testing notes
+docs/          API, architecture, testing, privacy and demo notes
 ```
 
 ## Quick start (local, Windows with Git Bash or WSL)

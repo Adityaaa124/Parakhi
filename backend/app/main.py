@@ -18,7 +18,7 @@ from app.core.rate_limit import limiter
 MAX_BODY_BYTES = 64 * 1024
 STATE_CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
 
-logger = logging.getLogger("scamshield")
+logger = logging.getLogger("parakhi")
 
 
 def error_response(status_code: int, code: str, message: str) -> JSONResponse:
@@ -35,7 +35,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     is_prod = settings.is_production
     app = FastAPI(
-        title="ScamShield India API",
+        title="Parakhi API",
         version="0.1.0",
         docs_url=None if is_prod else "/docs",
         redoc_url=None if is_prod else "/redoc",

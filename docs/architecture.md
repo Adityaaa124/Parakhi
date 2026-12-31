@@ -7,6 +7,69 @@ React web app ─┐
 Chrome ext ────┴─ HTTPS JSON → FastAPI routes → services → repositories → PostgreSQL
 ```
 
+## Diagrams
+
+### Data flow
+
+```mermaid
+flowchart LR
+  A[Link, message or UPI text] --> B[Validate and limit size]
+  B --> C[Parse and normalise]
+  C --> D[Rules, blocklist, local model]
+  D --> E[Score and reasons]
+  E --> F[Result shown]
+  E -->|signed in only| G[Redacted history]
+```
+
+### Entity relations
+
+```mermaid
+erDiagram
+  USERS ||--o{ SESSIONS : has
+  USERS ||--o{ SCANS : owns
+  SCANS ||--o{ SCAN_SIGNALS : contains
+  SCANS ||--o| FEEDBACK : receives
+  BRANDS ||--o{ BRAND_DOMAINS : uses
+  USERS { uuid id PK
+    string email UK
+    string password_hash }
+  SCANS { uuid id PK
+    uuid user_id FK
+    string kind
+    int score
+    string verdict }
+  SCAN_SIGNALS { int id PK
+    uuid scan_id FK
+    string code
+    int points
+    string category }
+  FEEDBACK { uuid scan_id PK
+    string label }
+  BRANDS { int id PK
+    string name }
+  BRAND_DOMAINS { string domain PK
+    int brand_id FK }
+  BLOCKLIST { string url_hash PK
+    string source }
+```
+
+### Authentication flow
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as API
+  participant D as Database
+  B->>A: POST /auth/login with email and password
+  A->>D: Read user by email
+  A->>A: Verify Argon2id hash
+  A->>D: Save hash of random session token
+  A-->>B: Set HttpOnly SameSite cookie
+  B->>A: GET /scans with cookie
+  A->>D: Read rows where user_id matches
+  A-->>B: Only this user's scans
+```
+
 - **Routes** (`app/api/routes/`): thin HTTP handlers. Validate, call services, save via repositories.
 - **Services** (`app/services/`): scan logic as pure functions returning `Signal` objects `{code, points, message}`. No HTTP or database dependency, so they are easy to test alone.
 - **Repositories** (`app/repositories/`): all database queries.

@@ -17,6 +17,24 @@ npm audit
 
 Tests use an in-memory SQLite database (set in `tests/conftest.py`) and never call live threat sites. Network checks are off in tests.
 
+## Baseline and latest results
+
+Before the redesign (draft 1): 98 backend tests, 5 frontend tests, ruff and bandit clean, build passed.
+
+Latest run on 31 December 2026:
+
+| Check | Result |
+| --- | --- |
+| `pytest` (backend) | 195 passed |
+| `ruff check .` | clean |
+| `bandit -q -r app` | 0 issues |
+| `pip-audit` | no known vulnerabilities |
+| `npm test` | 5 passed (before UI phase) |
+| `npm run build` | passed |
+| `npm audit --omit=dev` | 0 vulnerabilities (dev-only tooling advisories remain in vitest/vite chain) |
+
+The PostgreSQL path is not tested locally because Docker Desktop is not running. Migrations run on SQLite: upgrade, downgrade and upgrade succeed.
+
 ## What is covered
 
 | Area | File | Examples |
