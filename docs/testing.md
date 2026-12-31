@@ -34,15 +34,26 @@ Frontend: `tests/RiskResult.test.tsx` checks that verdict text, score and reason
 
 ## Model evaluation
 
-`python ml_training/evaluate.py` prints precision, recall, false positive rate and the confusion matrix on a held-out split of `ml_training/data/messages.csv`.
+`python ml_training/evaluate.py` trains on a held-out split and reports precision, recall, false positive rate and the confusion matrix separately for two data sources. Near-duplicate texts stay on one side of the split by grouping on a normalised key. `random_state=42`, test size 25%.
 
-Measured on the held-out split (22 messages, 11 scam + 11 normal, `random_state=42`) on 31 December 2026:
+Data sources:
 
-| Metric | Value |
-| --- | --- |
-| Precision | 1.000 |
-| Recall | 0.909 (1 scam message missed) |
-| False positive rate | 0.000 |
-| Confusion matrix [ham, scam] | TN=11, FP=0, FN=1, TP=10 |
+| Source | File | Rows | Notes |
+| --- | --- | --- | --- |
+| synthetic | `ml_training/data/messages.csv` | 168 | Curated Indian English and Hinglish examples, plus hard genuine messages such as bank OTP and debit alerts. All written for this project. |
+| real | `ml_training/data/uci_sms_spam.csv` | 5,574 (747 spam, 4,827 ham) | UCI SMS Spam Collection (Almeida, Hidalgo and Silva, 2011). Real English SMS from the UK, not India-specific. |
 
-The data is mostly synthetic Indian examples, so these numbers are optimistic. Results on real examples must be reported separately.
+Model: TF-IDF (1-2 word grams) + logistic regression with light regularisation (`alpha=0.33`). `python ml_training/data/prepare_external.py` rebuilds the data files from the UCI archive.
+
+Measured on 31 December 2026 (train 4,322 rows, held-out 1,420 rows):
+
+| Source | Samples | Precision | Recall | FPR | Confusion matrix [ham, scam] |
+| --- | --- | --- | --- | --- | --- |
+| real (UCI SMS) | 1,377 | 0.988 | 0.866 | 0.002 | TN=1189, FP=2, FN=25, TP=161 |
+| synthetic (Indian/Hinglish) | 43 | 0.905 | 0.760 | 0.111 | TN=16, FP=2, FN=6, TP=19 |
+
+Limits of these numbers:
+
+- The synthetic sample is small. Six of 25 synthetic scam messages were missed and 2 of 18 genuine messages were flagged. These numbers are not a claim about real Indian traffic.
+- The real split is English SMS from the UK. No labelled real Indian SMS data is included, so performance on real Indian messages and Hinglish is unmeasured.
+- The classifier is one signal only and adds at most 30 points. Rules decide the verdict.

@@ -1,53 +1,60 @@
 """Train the small text classifier: TF-IDF + logistic regression.
 
-Data: ml_training/data/messages.csv (label,text) with label "scam" or "ham".
-This data is mostly synthetic Indian examples. Report results on real examples separately.
+Data sources (reported separately):
+- synthetic: curated Indian English and Hinglish examples in data/messages.csv
+- real: UCI SMS Spam Collection (English SMS, UK) in data/uci_sms_spam.csv
+
 Run from backend/: python ml_training/train.py
 """
 
-import csv
 from pathlib import Path
 
 import joblib
+from dataset import Example, load_examples, metrics, split_by_source
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import classification_report, confusion_matrix
-from sklearn.model_selection import train_test_split
 
-DATA_PATH = Path(__file__).parent / "data" / "messages.csv"
 MODEL_PATH = Path(__file__).parents[1] / "app" / "ml" / "model.joblib"
 
 
-def load_data() -> tuple[list[str], list[int]]:
-    texts: list[str] = []
-    labels: list[int] = []
-    with DATA_PATH.open(encoding="utf-8", newline="") as handle:
-        for row in csv.DictReader(handle):
-            texts.append(row["text"].strip())
-            labels.append(1 if row["label"].strip().lower() == "scam" else 0)
-    return texts, labels
+def make_model():
+    vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=1)
+    # Light regularisation without class re-weighting keeps genuine bank alerts
+    # from looking like spam. New scikit-learn uses alpha; older versions use C.
+    try:
+        model = LogisticRegression(max_iter=1000, alpha=0.33)
+    except TypeError:  # pragma: no cover - depends on scikit-learn version
+        model = LogisticRegression(max_iter=1000, C=3.0)
+    return vectorizer, model
+
+
+def fit_pipeline(train: list[Example]):
+    vectorizer, model = make_model()
+    texts = [example.text for example in train]
+    labels = [example.label for example in train]
+    model.fit(vectorizer.fit_transform(texts), labels)
+    return vectorizer, model
 
 
 def main() -> None:
-    texts, labels = load_data()
-    x_train, x_test, y_train, y_test = train_test_split(
-        texts, labels, test_size=0.25, random_state=42, stratify=labels
-    )
-    vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=1)
-    xtrain = vectorizer.fit_transform(x_train)
-    model = LogisticRegression(max_iter=1000, class_weight="balanced")
-    model.fit(xtrain, y_train)
+    examples = load_examples()
+    train, test = split_by_source(examples)
+    vectorizer, model = fit_pipeline(train)
 
-    print("Held-out test report (synthetic data):")
-    print(classification_report(y_test, model.predict(vectorizer.transform(x_test)), digits=3))
-    print("Confusion matrix [ham, scam]:")
-    print(confusion_matrix(y_test, model.predict(vectorizer.transform(x_test))))
+    print(f"Train rows: {len(train)}  Held-out rows: {len(test)}")
+    for source in sorted({example.source for example in examples}):
+        subset = [example for example in test if example.source == source]
+        if not subset:
+            continue
+        predictions = model.predict(vectorizer.transform([example.text for example in subset])).tolist()
+        result = metrics([example.label for example in subset], predictions)
+        print(
+            f"{source}: n={len(subset)} precision={result['precision']:.3f} recall={result['recall']:.3f} "
+            f"fpr={result['fpr']:.3f} TP={result['tp']} TN={result['tn']} FP={result['fp']} FN={result['fn']}"
+        )
 
     # Refit on all data for the shipped model.
-    vectorizer_full = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=1)
-    xall = vectorizer_full.fit_transform(texts)
-    final_model = LogisticRegression(max_iter=1000, class_weight="balanced")
-    final_model.fit(xall, labels)
+    vectorizer_full, final_model = fit_pipeline(examples)
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump({"vectorizer": vectorizer_full, "model": final_model}, MODEL_PATH)
     print(f"Saved model to {MODEL_PATH}")

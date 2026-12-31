@@ -106,5 +106,5 @@ npm run build
 - A low score does not mean safe.
 - The QR payee name cannot be verified against the bank-registered holder. Check the name in your UPI app.
 - Domain age and blocklist data may be missing. "Unknown" is never counted as safe.
-- The classifier is trained on synthetic Indian examples. Report results on real examples separately.
+- The classifier is trained on synthetic Indian/Hinglish examples and the UCI SMS Spam Collection (UK English). Synthetic and real metrics are reported separately in `docs/testing.md`; real Indian traffic is unmeasured.
 - Hindi and Marathi support, accounts history export and domain/TLS enrichments beyond the safe fetcher are future work.
