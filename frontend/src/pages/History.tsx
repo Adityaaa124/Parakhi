@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { HistoryPage } from "../api/types";
+import BackButton from "../components/BackButton";
+import FeedbackActions from "../components/FeedbackActions";
+import { Link } from "../router";
 
 const VERDICT_TEXT: Record<string, string> = {
   high_risk: "High risk",
@@ -28,7 +31,7 @@ export default function History() {
       setData(await api.history(nextPage, limit));
       setPage(nextPage);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not load your history.");
+      setError(err instanceof ApiError ? err.message : "Could not load your history. Try again.");
     } finally {
       setLoading(false);
     }
@@ -38,88 +41,78 @@ export default function History() {
     void load(1);
   }, [load]);
 
-  async function remove(id: string) {
-    try {
-      await api.deleteScan(id);
-      void load(page);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not delete this scan.");
-    }
-  }
-
-  async function sendFeedback(id: string, label: "scam" | "safe" | "unsure") {
-    try {
-      await api.feedback(id, label);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not save your feedback.");
-    }
+  function handleDeleted() {
+    const nextPage = data && data.items.length === 1 && page > 1 ? page - 1 : page;
+    void load(nextPage);
   }
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / limit)) : 1;
 
   return (
-    <section className="card">
-      <h1 className="text-xl font-bold">Your scan history</h1>
-      <p className="mt-1 text-sm text-ink-soft">Only you can see these results. We store a short label and the site name, not the full text.</p>
+    <section className="mx-auto max-w-3xl">
+      <BackButton fallback="/" />
+      <div className="mt-2">
+        <h1 className="text-2xl font-bold sm:text-3xl">Your checks</h1>
+        <p className="mt-1 text-base text-ink-soft">
+          Only you can see these results. We store a short label and the site name, not the full message or UPI ID.
+        </p>
+      </div>
 
-      {loading && <p className="mt-4 text-ink-soft">Loading…</p>}
+      {loading && (
+        <p role="status" className="mt-6 text-base text-ink-soft">
+          Loading your checks…
+        </p>
+      )}
+
       {error && (
-        <div className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+        <div role="alert" className="mt-6 rounded-xl border border-risk-line bg-risk-bg px-4 py-3 text-base text-risk">
           <p>{error}</p>
-          <button type="button" className="mt-2 font-semibold underline" onClick={() => void load(page)}>
+          <button type="button" className="btn-quiet mt-1 px-0 text-risk underline" onClick={() => void load(page)}>
             Try again
           </button>
         </div>
       )}
 
       {!loading && data && data.items.length === 0 && (
-        <p className="mt-4 rounded-xl bg-slate-50 px-4 py-6 text-center text-ink-soft">
-          No saved scans yet. Sign in and run a check to see it here.
-        </p>
+        <div className="mt-6 rounded-2xl border border-dashed border-line px-5 py-8 text-center">
+          <p className="text-base font-semibold">No saved checks yet.</p>
+          <p className="mt-1 text-base text-ink-soft">Run a check while signed in to see it here.</p>
+          <Link to="/" className="btn-primary mt-4">
+            Check something
+          </Link>
+        </div>
       )}
 
       {!loading && data && data.items.length > 0 && (
-        <ul className="mt-4 space-y-3">
+        <ul className="mt-4 divide-y divide-line rounded-2xl border border-line bg-surface px-4 sm:px-5">
           {data.items.map((scan) => (
-            <li key={scan.id} className="rounded-xl border border-slate-200 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold break-all">{scan.subject}</p>
-                  <p className="text-xs text-ink-soft">
+            <li key={scan.id} className="py-4">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                <div className="min-w-0">
+                  <Link
+                    to={`/history/${scan.id}`}
+                    className="inline-flex min-h-11 items-center break-all text-lg font-semibold text-primary underline decoration-1 underline-offset-2"
+                  >
+                    {scan.subject}
+                  </Link>
+                  <p className="text-sm text-ink-soft">
                     {KIND_TEXT[scan.kind] ?? scan.kind} · {new Date(scan.created_at).toLocaleString()}
                   </p>
                 </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">
-                  {VERDICT_TEXT[scan.verdict] ?? scan.verdict} · {scan.score}/100
-                </span>
+                <p className="text-base font-semibold">{VERDICT_TEXT[scan.verdict] ?? scan.verdict}</p>
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-semibold text-ink-soft">Was this correct?</span>
-                <button type="button" className="rounded-lg border border-slate-300 px-2 py-1 hover:bg-slate-50" onClick={() => void sendFeedback(scan.id, "scam")}>
-                  Yes, it is a scam
-                </button>
-                <button type="button" className="rounded-lg border border-slate-300 px-2 py-1 hover:bg-slate-50" onClick={() => void sendFeedback(scan.id, "safe")}>
-                  No, it is genuine
-                </button>
-                <button type="button" className="rounded-lg border border-slate-300 px-2 py-1 hover:bg-slate-50" onClick={() => void sendFeedback(scan.id, "unsure")}>
-                  Not sure
-                </button>
-                <button type="button" className="ml-auto rounded-lg px-2 py-1 font-semibold text-red-700 hover:bg-red-50" onClick={() => void remove(scan.id)}>
-                  Delete
-                </button>
-              </div>
+              <FeedbackActions scanId={scan.id} onDeleted={handleDeleted} />
             </li>
           ))}
         </ul>
       )}
 
       {data && data.total > limit && (
-        <div className="mt-4 flex items-center justify-between text-sm">
+        <div className="mt-4 flex items-center justify-between gap-3 text-sm">
           <button type="button" className="btn-secondary" disabled={page <= 1 || loading} onClick={() => void load(page - 1)}>
             Previous
           </button>
-          <span>
+          <span className="text-ink-soft">
             Page {page} of {totalPages}
           </span>
           <button type="button" className="btn-secondary" disabled={page >= totalPages || loading} onClick={() => void load(page + 1)}>

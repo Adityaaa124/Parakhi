@@ -3,7 +3,7 @@ import { api, ApiError } from "../api/client";
 import type { ScanResult } from "../api/types";
 
 interface Props {
-  onResult: (result: ScanResult) => void;
+  onResult: (result: ScanResult, input: string) => void;
 }
 
 export default function UrlForm({ onResult }: Props) {
@@ -11,21 +11,21 @@ export default function UrlForm({ onResult }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function runCheck(value: string) {
     setError(null);
-    const value = url.trim();
-    if (!value) {
+    const trimmed = value.trim();
+    if (!trimmed) {
       setError("Paste a link first.");
       return;
     }
-    if (value.length > 2048) {
+    if (trimmed.length > 2048) {
       setError("The link is too long. Maximum is 2048 characters.");
       return;
     }
     setLoading(true);
     try {
-      onResult(await api.scanUrl(value));
+      const result = await api.scanUrl(trimmed);
+      onResult(result, trimmed);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -33,28 +33,42 @@ export default function UrlForm({ onResult }: Props) {
     }
   }
 
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void runCheck(url);
+  }
+
   return (
-    <form onSubmit={submit} className="space-y-3">
-      <label className="label" htmlFor="url-input">
-        Paste a link from SMS, WhatsApp or email
-      </label>
-      <input
-        id="url-input"
-        type="text"
-        inputMode="url"
-        autoComplete="off"
-        spellCheck={false}
-        className="field"
-        placeholder="Example: hdfcbank-kyc.verify-login.example"
-        value={url}
-        maxLength={2048}
-        onChange={(e) => setUrl(e.target.value)}
-      />
-      <p className="text-xs text-ink-soft">Do not click the link. Paste it here. We never open it from your device.</p>
-      {error && (
-        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
-          {error}
+    <form onSubmit={submit} className="space-y-4" noValidate>
+      <div>
+        <label className="label" htmlFor="url-input">
+          Paste a link from SMS, WhatsApp or email
+        </label>
+        <input
+          id="url-input"
+          type="text"
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          className="field"
+          placeholder="hdfcbank-kyc.verify-login.example"
+          value={url}
+          maxLength={2048}
+          aria-invalid={error ? true : undefined}
+          aria-describedby="url-hint"
+          onChange={(event) => setUrl(event.target.value)}
+        />
+        <p id="url-hint" className="hint mt-1.5">
+          Do not click the link. Paste it here. We check it from our server, not your phone.
         </p>
+      </div>
+      {error && (
+        <div role="alert" className="rounded-xl border border-risk-line bg-risk-bg px-4 py-3 text-base text-risk">
+          <p>{error}</p>
+          <button type="button" className="btn-quiet mt-1 px-0 text-risk underline" onClick={() => void runCheck(url)}>
+            Try again
+          </button>
+        </div>
       )}
       <button type="submit" className="btn-primary w-full sm:w-auto" disabled={loading}>
         {loading ? "Checking…" : "Check link"}

@@ -5,6 +5,8 @@ export interface Signal {
   code: string;
   points: number;
   message: string;
+  category: string;
+  explanation: string;
   severity: Severity;
 }
 
@@ -28,7 +30,7 @@ export interface ScanResult {
 
 export interface ScanSummary {
   id: string;
-  kind: string;
+  kind: "url" | "upi" | "message";
   subject: string;
   score: number;
   verdict: Verdict;
@@ -51,3 +53,5 @@ export interface User {
   id: string;
   email: string;
 }
+
+export type FeedbackLabel = "scam" | "genuine" | "unsure";

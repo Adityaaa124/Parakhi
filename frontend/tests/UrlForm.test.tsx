@@ -21,6 +21,7 @@ describe("UrlForm", () => {
     fireEvent.click(screen.getByRole("button", { name: /Check link/i }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Too many requests"));
     expect(screen.getByRole("button", { name: /Check link/i })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: /Try again/i })).toBeInTheDocument();
   });
 
   it("asks for a link before calling the API", async () => {
@@ -30,5 +31,29 @@ describe("UrlForm", () => {
     fireEvent.click(screen.getByRole("button", { name: /Check link/i }));
     expect(screen.getByRole("alert")).toHaveTextContent("Paste a link first.");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("sends the pasted link and returns the result with its input", async () => {
+    const result = {
+      scan_id: null,
+      kind: "url",
+      score: 60,
+      verdict: "high_risk",
+      signals: [],
+      advice: "",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => result,
+      }),
+    );
+    const onResult = vi.fn();
+    render(<UrlForm onResult={onResult} />);
+    fireEvent.change(screen.getByLabelText(/Paste a link/i), { target: { value: "example.com/kyc" } });
+    fireEvent.click(screen.getByRole("button", { name: /Check link/i }));
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith(result, "example.com/kyc"));
   });
 });

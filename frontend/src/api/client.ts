@@ -1,4 +1,4 @@
-import type { HistoryPage, ScanDetail, ScanResult, User } from "./types";
+import type { FeedbackLabel, HistoryPage, ScanDetail, ScanResult, User } from "./types";
 
 const BASE = "/api/v1";
 
@@ -54,5 +54,5 @@ export const api = {
   history: (page = 1, limit = 20) => request<HistoryPage>(`/scans?page=${page}&limit=${limit}`),
   scanDetail: (id: string) => request<ScanDetail>(`/scans/${id}`),
   deleteScan: (id: string) => request<void>(`/scans/${id}`, { method: "DELETE" }),
-  feedback: (id: string, label: "scam" | "safe" | "unsure") => post<void>(`/scans/${id}/feedback`, { label }),
+  feedback: (id: string, label: FeedbackLabel) => post<void>(`/scans/${id}/feedback`, { label }),
 };

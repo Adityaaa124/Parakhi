@@ -1,17 +1,23 @@
 const API_BASE = "https://REPLACE-WITH-YOUR-RENDER-API.onrender.com/api/v1";
 
+const VERDICT_TEXT = {
+  high_risk: "High risk",
+  suspicious: "Be careful",
+  no_strong_signs: "No strong signs",
+};
+
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
-    id: "scamshield-check-link",
-    title: "Check this link with ScamShield",
+    id: "parakhi-check-link",
+    title: "Check this link with Parakhi",
     contexts: ["link"],
   });
 });
 
 function badgeFor(verdict) {
-  if (verdict === "high_risk") return { text: "!", color: "#b91c1c" };
-  if (verdict === "suspicious") return { text: "?", color: "#b45309" };
-  return { text: "i", color: "#0f766e" };
+  if (verdict === "high_risk") return { text: "!", color: "#A61B1B" };
+  if (verdict === "suspicious") return { text: "?", color: "#8A5300" };
+  return { text: "i", color: "#0B5E57" };
 }
 
 async function checkLink(url, tabId) {
@@ -27,9 +33,10 @@ async function checkLink(url, tabId) {
     }
     const badge = badgeFor(data.verdict);
     if (tabId !== undefined) {
+      const label = VERDICT_TEXT[data.verdict] || "Check done";
       chrome.action.setBadgeText({ tabId, text: badge.text });
       chrome.action.setBadgeBackgroundColor({ tabId, color: badge.color });
-      chrome.action.setTitle({ tabId, title: `ScamShield: ${data.verdict.replace(/_/g, " ")} (${data.score}/100)` });
+      chrome.action.setTitle({ tabId, title: `Parakhi: ${label}` });
     }
     await chrome.storage.local.set({ lastResult: { url, result: data } });
   } catch (error) {
@@ -38,7 +45,7 @@ async function checkLink(url, tabId) {
 }
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId === "scamshield-check-link" && info.linkUrl) {
+  if (info.menuItemId === "parakhi-check-link" && info.linkUrl) {
     checkLink(info.linkUrl, tab && tab.id);
   }
 });

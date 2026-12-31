@@ -1,16 +1,33 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api/client";
-import type { User } from "./api/types";
+import type { ScanResult, User } from "./api/types";
 import History from "./pages/History";
-import Home from "./pages/Home";
+import Home, { type SavedResult, type Tab } from "./pages/Home";
 import Login from "./pages/Login";
+import ScanDetail from "./pages/ScanDetail";
+import { Link, navigate, usePath } from "./router";
 
-type View = "home" | "login" | "history";
+function homeTabFor(path: string): Tab {
+  if (path === "/qr") return "upi";
+  if (path === "/message") return "message";
+  return "url";
+}
+
+function tabPath(tab: Tab): string {
+  if (tab === "upi") return "/qr";
+  if (tab === "message") return "/message";
+  return "/";
+}
 
 export default function App() {
-  const [view, setView] = useState<View>("home");
+  const path = usePath();
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(true);
+  const [results, setResults] = useState<Record<Tab, SavedResult | null>>({
+    url: null,
+    upi: null,
+    message: null,
+  });
 
   useEffect(() => {
     api
@@ -27,77 +44,129 @@ export default function App() {
       // Signing out locally is still fine if the server call fails.
     }
     setUser(null);
-    setView("home");
+    navigate("/");
   }, []);
+
+  function handleResult(tab: Tab, result: ScanResult, input: string) {
+    setResults((previous) => ({ ...previous, [tab]: { result, input } }));
+  }
+
+  const isHome = path === "/" || path === "/qr" || path === "/message";
+  const detailMatch = path.match(/^\/history\/([^/]+)$/);
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
-          <button
-            type="button"
-            onClick={() => setView("home")}
-            className="flex items-center gap-2 text-left"
-            aria-label="ScamShield India home"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-lg font-bold text-white">
-              S
-            </span>
-            <span>
-              <span className="block text-base font-bold leading-tight">ScamShield India</span>
-              <span className="block text-xs text-ink-soft">Check before you click or pay</span>
-            </span>
-          </button>
-          <nav className="flex items-center gap-2 text-sm">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-20 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:font-semibold focus:text-primary"
+      >
+        Skip to main content
+      </a>
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-3 px-4 py-2">
+          <Link to="/" className="inline-flex min-h-11 items-center text-xl font-bold text-primary">
+            Parakhi
+          </Link>
+          <nav aria-label="Main" className="flex flex-wrap items-center gap-1">
+            {isHome || path === "/login" ? null : (
+              <Link
+                to="/"
+                className="inline-flex min-h-11 items-center rounded-lg px-3 text-base font-semibold text-ink-soft hover:bg-paper hover:text-ink"
+              >
+                Check
+              </Link>
+            )}
             {!checking && user ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => setView("history")}
-                  className={`rounded-lg px-3 py-2 font-semibold ${view === "history" ? "bg-brand/10 text-brand-dark" : "text-ink-soft hover:bg-slate-100"}`}
+                <Link
+                  to="/history"
+                  className={`inline-flex min-h-11 items-center rounded-lg px-3 text-base font-semibold ${
+                    path.startsWith("/history") ? "text-primary" : "text-ink-soft hover:bg-paper hover:text-ink"
+                  }`}
                 >
                   History
-                </button>
-                <button type="button" onClick={handleLogout} className="rounded-lg px-3 py-2 font-semibold text-ink-soft hover:bg-slate-100">
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="inline-flex min-h-11 items-center rounded-lg px-3 text-base font-semibold text-ink-soft hover:bg-paper hover:text-ink"
+                >
                   Sign out
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                onClick={() => setView("login")}
-                className={`rounded-lg px-3 py-2 font-semibold ${view === "login" ? "bg-brand/10 text-brand-dark" : "text-ink-soft hover:bg-slate-100"}`}
+              <Link
+                to="/login"
+                className={`inline-flex min-h-11 items-center rounded-lg px-3 text-base font-semibold ${
+                  path === "/login" ? "text-primary" : "text-ink-soft hover:bg-paper hover:text-ink"
+                }`}
               >
                 Sign in
-              </button>
+              </Link>
             )}
           </nav>
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
-        {view === "home" && <Home user={user} onShowLogin={() => setView("login")} />}
-        {view === "login" && (
-          <Login
-            onSignedIn={(me) => {
-              setUser(me);
-              setView("history");
-            }}
+      <main id="main" className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
+        {isHome && (
+          <Home
+            tab={homeTabFor(path)}
+            onTabChange={(tab) => navigate(tabPath(tab))}
+            results={results}
+            onResult={handleResult}
+            user={user}
           />
         )}
-        {view === "history" && user && <History />}
-        {view === "history" && !user && (
-          <p className="card text-center text-ink-soft">Please sign in to see your history.</p>
+
+        {path === "/login" && <Login onSignedIn={(me) => setUser(me)} />}
+
+        {path === "/history" &&
+          (checking ? (
+            <p role="status" className="text-base text-ink-soft">
+              Checking your sign in…
+            </p>
+          ) : user ? (
+            <History />
+          ) : (
+            <section className="mx-auto max-w-lg rounded-2xl border border-dashed border-line px-5 py-8 text-center">
+              <p className="text-lg font-semibold">Sign in to see your checks.</p>
+              <p className="mt-1 text-base text-ink-soft">Your history is private to your account.</p>
+              <Link to="/login" className="btn-primary mt-4">
+                Sign in
+              </Link>
+            </section>
+          ))}
+
+        {detailMatch &&
+          (checking ? (
+            <p role="status" className="text-base text-ink-soft">
+              Checking your sign in…
+            </p>
+          ) : user ? (
+            <ScanDetail id={detailMatch[1]} />
+          ) : (
+            <section className="mx-auto max-w-lg rounded-2xl border border-dashed border-line px-5 py-8 text-center">
+              <p className="text-lg font-semibold">Sign in to see this check.</p>
+              <Link to="/login" className="btn-primary mt-4">
+                Sign in
+              </Link>
+            </section>
+          ))}
+
+        {!isHome && path !== "/login" && path !== "/history" && !detailMatch && (
+          <section className="mx-auto max-w-lg rounded-2xl border border-dashed border-line px-5 py-8 text-center">
+            <h1 className="text-xl font-bold">This page does not exist.</h1>
+            <Link to="/" className="btn-primary mt-4">
+              Go to the checker
+            </Link>
+          </section>
         )}
       </main>
 
-      <footer className="mx-auto max-w-4xl px-4 pb-10 text-xs text-ink-soft">
-        <p>
-          ScamShield India gives risk signs, not a guarantee. A low score does not mean safe. Report fraud on{" "}
-          <a className="underline" href="https://cybercrime.gov.in" target="_blank" rel="noreferrer noopener">
-            cybercrime.gov.in
-          </a>{" "}
-          or call 1930.
+      <footer className="mx-auto max-w-5xl px-4 pb-10 pt-4">
+        <p className="text-sm text-ink-soft">
+          Parakhi shows risk signs, not a guarantee. Messages and UPI IDs are not stored.
         </p>
       </footer>
     </div>

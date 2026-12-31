@@ -2,27 +2,292 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>ScamShield India</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parakhi</title>
     <style>
-      body { font-family: "Segoe UI", system-ui, sans-serif; width: 320px; margin: 0; padding: 14px; color: #10233f; }
-      h1 { font-size: 16px; margin: 0 0 4px; }
-      p { margin: 4px 0; font-size: 13px; color: #445873; }
-      button { width: 100%; margin-top: 10px; padding: 10px; border: 0; border-radius: 10px; background: #0d6e6e; color: #fff; font-weight: 600; cursor: pointer; }
-      button:disabled { opacity: 0.6; cursor: default; }
-      .verdict { margin-top: 12px; padding: 10px; border-radius: 10px; font-weight: 700; }
-      .high_risk { background: #fee2e2; color: #991b1b; }
-      .suspicious { background: #fef3c7; color: #92400e; }
-      .no_strong_signs { background: #ccfbf1; color: #134e4a; }
-      ul { padding-left: 18px; margin: 8px 0 0; font-size: 12px; }
-      .subject { word-break: break-all; }
+      @font-face {
+        font-family: "Mukta";
+        font-style: normal;
+        font-display: swap;
+        font-weight: 400;
+        src: url("fonts/mukta-devanagari-400-normal.woff2") format("woff2");
+        unicode-range: U+900-977, U+979-97F, U+200C-200D, U+20B9;
+      }
+      @font-face {
+        font-family: "Mukta";
+        font-style: normal;
+        font-display: swap;
+        font-weight: 400;
+        src: url("fonts/mukta-latin-400-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Mukta";
+        font-style: normal;
+        font-display: swap;
+        font-weight: 600;
+        src: url("fonts/mukta-latin-600-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Mukta";
+        font-style: normal;
+        font-display: swap;
+        font-weight: 700;
+        src: url("fonts/mukta-latin-700-normal.woff2") format("woff2");
+      }
+
+      :root {
+        --paper: #f5f7fc;
+        --surface: #ffffff;
+        --ink: #1b2350;
+        --ink-soft: #4a5578;
+        --primary: #2b3a8f;
+        --primary-dark: #1f2b6b;
+        --line: #dce2f0;
+        --focus: #4c63d2;
+        --risk: #a61b1b;
+        --risk-bg: #fdecec;
+        --risk-line: #f3b8b8;
+        --risk-mark: #f7c9c9;
+        --warn: #8a5300;
+        --warn-bg: #fff4de;
+        --warn-line: #f0d08a;
+        --calm: #0b5e57;
+        --calm-bg: #e7f6f4;
+        --calm-line: #a9d9d4;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        width: 340px;
+        margin: 0;
+        padding: 16px;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Mukta", "Noto Sans Devanagari", system-ui, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+
+      h1 {
+        margin: 0;
+        color: var(--primary);
+        font-size: 22px;
+        font-weight: 700;
+      }
+
+      p {
+        margin: 6px 0;
+      }
+
+      .hint {
+        color: var(--ink-soft);
+        font-size: 14px;
+      }
+
+      .subject {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        word-break: break-all;
+        font-size: 14px;
+      }
+
+      button,
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        width: 100%;
+        margin-top: 10px;
+        padding: 10px 16px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--primary);
+        color: #ffffff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+      }
+
+      button:hover:not(:disabled),
+      .button:hover {
+        background: var(--primary-dark);
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+
+      :where(button, a, summary):focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+
+      .result {
+        margin-top: 14px;
+        padding: 16px;
+        border: 1px solid;
+        border-radius: 16px;
+      }
+
+      .result.high_risk {
+        background: var(--risk-bg);
+        border-color: var(--risk-line);
+      }
+
+      .result.suspicious {
+        background: var(--warn-bg);
+        border-color: var(--warn-line);
+      }
+
+      .result.no_strong_signs {
+        background: var(--calm-bg);
+        border-color: var(--calm-line);
+      }
+
+      .verdict-title {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1.15;
+      }
+
+      .result.high_risk .verdict-title,
+      .result.high_risk .verdict-lead {
+        color: var(--risk);
+      }
+
+      .result.suspicious .verdict-title,
+      .result.suspicious .verdict-lead {
+        color: var(--warn);
+      }
+
+      .result.no_strong_signs .verdict-title,
+      .result.no_strong_signs .verdict-lead {
+        color: var(--calm);
+      }
+
+      .verdict-lead {
+        margin-top: 2px;
+        font-weight: 600;
+      }
+
+      .result h2 {
+        margin: 14px 0 4px;
+        font-size: 17px;
+        font-weight: 600;
+      }
+
+      ul {
+        margin: 4px 0 0;
+        padding-left: 20px;
+      }
+
+      li {
+        margin: 4px 0;
+      }
+
+      .inset {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.76);
+        overflow-wrap: anywhere;
+      }
+
+      .category {
+        display: block;
+        color: var(--ink-soft);
+        font-size: 13px;
+      }
+
+      mark {
+        border-radius: 4px;
+        padding: 0 2px;
+        background: var(--risk-mark);
+        color: #7a1111;
+        font-weight: 600;
+      }
+
+      .result.suspicious mark {
+        background: #f8dfa8;
+        color: #633b00;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .actions .button {
+        margin-top: 0;
+        flex: 1 1 auto;
+      }
+
+      .button.emergency {
+        background: var(--risk);
+      }
+
+      .button.secondary {
+        background: var(--surface);
+        border: 1px solid var(--ink-soft);
+        color: var(--ink);
+      }
+
+      .error {
+        margin-top: 14px;
+        padding: 12px;
+        border: 1px solid var(--risk-line);
+        border-radius: 12px;
+        background: var(--risk-bg);
+        color: var(--risk);
+      }
+
+      details {
+        margin-top: 12px;
+        padding: 8px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.76);
+        font-size: 14px;
+      }
+
+      summary {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        color: var(--primary);
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .detail-item {
+        margin-top: 8px;
+      }
+
+      .detail-code {
+        font-weight: 600;
+      }
     </style>
   </head>
   <body>
-    <h1>ScamShield India</h1>
-    <p>Check the link open in this tab. The extension checks links only when you ask.</p>
-    <p class="subject" id="subject">Reading current tab…</p>
+    <h1>Parakhi</h1>
+    <p class="hint">Check the link open in this tab. Parakhi checks links only when you ask.</p>
+    <p class="subject" id="subject">Reading the current tab…</p>
     <button id="check" type="button" disabled>Check this link</button>
-    <div id="output"></div>
+    <div id="output" aria-live="polite"></div>
+    <p class="hint">Parakhi shows risk signs, not a guarantee.</p>
     <script src="popup.js"></script>
   </body>
 </html>

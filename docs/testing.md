@@ -29,8 +29,9 @@ Latest run on 31 December 2026:
 | `ruff check .` | clean |
 | `bandit -q -r app` | 0 issues |
 | `pip-audit` | no known vulnerabilities |
-| `npm test` | 5 passed (before UI phase) |
-| `npm run build` | passed |
+| `npm test` | 14 passed |
+| `npm run build` | passed (Mukta fonts bundled) |
+| `node --check extension/popup.js extension/background.js` | passed |
 | `npm audit --omit=dev` | 0 vulnerabilities (dev-only tooling advisories remain in vitest/vite chain) |
 
 The PostgreSQL path is not tested locally because Docker Desktop is not running. Migrations run on SQLite: upgrade, downgrade and upgrade succeed.
@@ -48,7 +49,21 @@ The PostgreSQL path is not tested locally because Docker Desktop is not running.
 | Security | `tests/security/test_security.py` | private IP refusal, redirect to private stopped, origin check, headers, HTML returned as JSON |
 | Phase A fixes | `tests/unit/test_phase_a.py` | clause-level OTP negation, whole-word keywords, pinned-IP fetch with Host and SNI, guarded TLS with real hostname, blocklist and network checks on message links |
 
-Frontend: `tests/RiskResult.test.tsx` checks that verdict text, score and reasons show, and `tests/UrlForm.test.tsx` checks readable API errors with retry.
+Frontend: `tests/RiskResult.test.tsx` checks verdict order, address highlight, UPI payee block, Show details and that a low score is not called safe; `tests/UrlForm.test.tsx` checks readable errors with retry and the result callback; `tests/FeedbackActions.test.tsx` checks delete confirmation and feedback confirmation; `tests/Home.test.tsx` checks tab semantics.
+
+## UI verification (31 December 2026)
+
+Checked in the local browser against a local SQLite backend:
+
+- Mobile 360px: home empty state, link result, UPI result, history empty state and saved check detail. No horizontal overflow (scroll width 360px).
+- Desktop 1280px: two-column form and result layout.
+- Real routes `/`, `/qr`, `/message`, `/login`, `/history`, `/history/:id`; browser back and forward keep each tab's last result.
+- Signed-in flow: register, link scan saved, history, open saved check, feedback confirmation, delete confirmation.
+- Genuine OTP message "Your OTP is 4821, do not share it with anyone." gives "No strong signs" and no OTP request warning.
+
+Screenshots in `docs/screenshots/`: `mobile-empty.png`, `mobile-result-url.png`, `mobile-result-upi.png`, `mobile-history-empty.png`, `mobile-scan-detail.png`, `desktop-result-url.png`, `extension-popup.png`.
+
+Not verified by a person: real camera permission flow (no camera in the test browser), real Chrome extension load and a screen reader pass. The extension popup screenshot used a mocked API response to check the visual layout.
 
 ## Model evaluation
 
