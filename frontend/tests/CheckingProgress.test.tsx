@@ -1,22 +1,13 @@
-import { act, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import CheckingProgress from "../src/components/CheckingProgress";
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe("CheckingProgress", () => {
-  it("shows the real check steps for each input type", () => {
-    vi.useFakeTimers();
-    render(<CheckingProgress kind="url" />);
-    expect(screen.getByRole("heading", { name: "Checking your link" })).toBeInTheDocument();
-    expect(screen.getByText("Reading the address")).toBeInTheDocument();
-    expect(screen.getByText("Checking verified bank and brand names")).toBeInTheDocument();
-    expect(screen.queryByText("Running the local text classifier")).not.toBeInTheDocument();
-    act(() => {
-      vi.advanceTimersByTime(600);
-    });
-    expect(screen.getByText("Reading the address").textContent).toContain("done");
+  it("shows honest loading copy with no simulated check steps", () => {
+    render(<CheckingProgress kind="message" />);
+    expect(screen.getByRole("heading", { name: "Checking the message" })).toBeInTheDocument();
+    expect(screen.getByText(/usually takes a few seconds/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Reading the message/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\bdone\b/i)).not.toBeInTheDocument();
   });
 });

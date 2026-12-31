@@ -31,6 +31,8 @@ export default function App() {
     upi: null,
     message: null,
   });
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const bumpHistory = useCallback(() => setHistoryVersion((value) => value + 1), []);
 
   useEffect(() => {
     api
@@ -52,6 +54,7 @@ export default function App() {
 
   function handleResult(tab: Tab, result: ScanResult, input: string, sample = false) {
     setResults((previous) => ({ ...previous, [tab]: { result, input, sample } }));
+    if (result.scan_id) bumpHistory();
   }
 
   function handleClear(tab: Tab) {
@@ -85,6 +88,7 @@ export default function App() {
               results={results}
               onResult={handleResult}
               onClear={handleClear}
+              historyVersion={historyVersion}
               user={user}
             />
           )}
@@ -101,7 +105,7 @@ export default function App() {
                 Checking your sign in…
               </p>
             ) : user ? (
-              <History />
+              <History onChanged={bumpHistory} />
             ) : (
               <section className="mx-auto max-w-lg rounded-xl border border-line bg-surface px-5 py-8 text-center">
                 <p className="text-lg font-semibold text-indigo">Sign in to see your checks.</p>
@@ -118,7 +122,7 @@ export default function App() {
                 Checking your sign in…
               </p>
             ) : user ? (
-              <ScanDetail id={detailMatch[1]} />
+              <ScanDetail id={detailMatch[1]} onChanged={bumpHistory} />
             ) : (
               <section className="mx-auto max-w-lg rounded-xl border border-line bg-surface px-5 py-8 text-center">
                 <p className="text-lg font-semibold text-indigo">Sign in to see this check.</p>

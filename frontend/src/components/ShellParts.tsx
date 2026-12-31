@@ -107,12 +107,12 @@ export function MobileNav({ path }: { path: string }) {
               key={item.key}
               to={item.to}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-16 flex-col items-center justify-center gap-0.5 whitespace-nowrap px-0.5 text-xs font-medium ${
+              className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-xs font-medium ${
                 active ? "border-t-[3px] border-marigold text-primary" : "border-t-[3px] border-transparent text-ink-soft"
               }`}
             >
-              <Icon aria-hidden="true" className="h-5 w-5" />
-              {item.label}
+              <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+              <span className="block w-full text-center leading-tight">{item.label}</span>
             </Link>
           );
         })}

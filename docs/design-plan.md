@@ -36,7 +36,7 @@
 
 - Tabs: Link (Link icon), QR / UPI (QR icon), Message (Message icon). Arrow keys move between tabs.
 - Each input has a Paste button. QR / UPI also has camera scan and an image drop zone. Images never leave the browser.
-- While checking, the result column shows the real check steps (for example: Read the address, Check verified bank and brand names, Check threat lists, Score the signs). No generic spinner.
+- While checking, the result column shows honest loading copy: what is being checked, that it usually takes a few seconds, and that the result will appear here. The frontend does not fake step-by-step progress because the backend returns one response at the end.
 - Result order: verdict first, then What to do now, then expandable Reasons, with technical details behind Show details. Link results highlight the suspicious part of the domain. UPI results show who gets the money and how much.
 - Empty result column: "Try an example" with three clearly labelled sample results: a fake KYC link (High risk), a refund QR (Be careful), and a bank OTP alert (No strong signs). Each result carries a "Sample result" label.
 - Loading, error, empty and success states are designed. Motion happens only on user action and respects reduced motion.

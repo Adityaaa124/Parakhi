@@ -26,7 +26,7 @@ function shortTime(iso: string): string {
   return date.toLocaleDateString([], { day: "numeric", month: "short" });
 }
 
-export default function RecentChecks() {
+export default function RecentChecks({ refreshKey = 0 }: { refreshKey?: number }) {
   const [data, setData] = useState<HistoryPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +45,7 @@ export default function RecentChecks() {
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, refreshKey]);
 
   return (
     <section aria-labelledby="recent-checks-heading">

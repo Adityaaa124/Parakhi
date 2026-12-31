@@ -31,6 +31,7 @@ interface Props {
   results: Record<Tab, SavedResult | null>;
   onResult: (tab: Tab, result: ScanResult, input: string, sample?: boolean) => void;
   onClear?: (tab: Tab) => void;
+  historyVersion?: number;
   user: User | null;
 }
 
@@ -40,7 +41,7 @@ const EMPTY_PREFILL: Record<Tab, { text: string; nonce: number }> = {
   message: { text: "", nonce: 0 },
 };
 
-export default function Home({ tab, onTabChange, results, onResult, onClear, user }: Props) {
+export default function Home({ tab, onTabChange, results, onResult, onClear, historyVersion = 0, user }: Props) {
   const active = TABS.find((item) => item.id === tab) ?? TABS[0];
   const current = results[tab];
   const [prefill, setPrefill] = useState(EMPTY_PREFILL);
@@ -190,7 +191,7 @@ export default function Home({ tab, onTabChange, results, onResult, onClear, use
         <div className="col-span-12 mt-1 grid grid-cols-12 gap-5 lg:mt-2 lg:gap-6">
           <div className="col-span-12 lg:col-span-7">
             {user ? (
-              <RecentChecks />
+              <RecentChecks refreshKey={historyVersion} />
             ) : (
               <section aria-labelledby="recent-checks-signed-out">
                 <div className="border-b border-line pb-3">

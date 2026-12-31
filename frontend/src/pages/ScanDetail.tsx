@@ -12,7 +12,7 @@ const KIND_TEXT: Record<string, string> = {
   message: "Message",
 };
 
-export default function ScanDetail({ id }: { id: string }) {
+export default function ScanDetail({ id, onChanged }: { id: string; onChanged?: () => void }) {
   const [detail, setDetail] = useState<ScanDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +75,13 @@ export default function ScanDetail({ id }: { id: string }) {
             />
           </div>
           <div className="mt-4">
-            <FeedbackActions scanId={detail.id} onDeleted={() => navigate("/history")} />
+            <FeedbackActions
+              scanId={detail.id}
+              onDeleted={() => {
+                onChanged?.();
+                navigate("/history");
+              }}
+            />
           </div>
         </>
       )}

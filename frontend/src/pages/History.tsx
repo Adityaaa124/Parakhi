@@ -18,7 +18,7 @@ const KIND_META = {
   message: { text: "Message", icon: MessageSquareText },
 } as const;
 
-export default function History() {
+export default function History({ onChanged }: { onChanged?: () => void }) {
   const [data, setData] = useState<HistoryPage | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -44,6 +44,7 @@ export default function History() {
 
   function handleDeleted() {
     const nextPage = data && data.items.length === 1 && page > 1 ? page - 1 : page;
+    onChanged?.();
     void load(nextPage);
   }
 

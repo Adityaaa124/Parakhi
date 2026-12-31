@@ -29,7 +29,7 @@ Latest run on 31 December 2026:
 | `ruff check .` | clean |
 | `bandit -q -r app` | 0 issues |
 | `pip-audit` | no known vulnerabilities |
-| `npm test` | 16 passed |
+| `npm test` | 18 passed |
 | `npm run build` | passed (Mukta fonts bundled) |
 | `node --check extension/popup.js extension/background.js` | passed |
 | `npm audit --omit=dev` | 0 vulnerabilities (dev-only tooling advisories remain in vitest/vite chain) |
@@ -49,7 +49,7 @@ The PostgreSQL path is not tested locally because Docker Desktop is not running.
 | Security | `tests/security/test_security.py` | private IP refusal, redirect to private stopped, origin check, headers, HTML returned as JSON |
 | Phase A fixes | `tests/unit/test_phase_a.py` | clause-level OTP negation, whole-word keywords, pinned-IP fetch with Host and SNI, guarded TLS with real hostname, blocklist and network checks on message links |
 
-Frontend: `tests/RiskResult.test.tsx` checks verdict order, domain highlight, UPI payee block, Show details and that a low score is not called safe; `tests/UrlForm.test.tsx` checks readable errors with retry and the result callback; `tests/FeedbackActions.test.tsx` checks delete confirmation and feedback confirmation; `tests/Home.test.tsx` checks tab semantics; `tests/Examples.test.tsx` checks that all three sample verdicts exist and are labelled; `tests/CheckingProgress.test.tsx` checks the check-step list.
+Frontend: `tests/RiskResult.test.tsx` checks verdict order, domain highlight, UPI payee block, Show details and that a low score is not called safe; `tests/UrlForm.test.tsx` checks readable errors with retry and the result callback; `tests/FeedbackActions.test.tsx` checks delete confirmation and feedback confirmation; `tests/Home.test.tsx` checks tab semantics; `tests/Examples.test.tsx` checks that all three sample verdicts exist and are labelled; `tests/CheckingProgress.test.tsx` checks honest loading copy and no simulated step text; `tests/RecentChecks.test.tsx` checks that a refresh key change reloads the table; `tests/Shell.test.tsx` checks all four mobile nav labels.
 
 ## UI verification
 
@@ -60,13 +60,13 @@ Design plan and wireframe: `docs/design-plan.md`.
 Checked in the local browser at 1280px and 360px:
 
 - Desktop shell: indigo sidebar (New check, History, Scam guide, Report fraud), slim top bar with Sign in / Sign out, max-width 1280px 12-column grid, checker beside result, recent checks beside common scams.
-- Mobile shell: sidebar hidden, bottom navigation shows all four labels without clipping, tabs stay on one line and are 48px tall. No horizontal overflow (`scrollWidth` equals the viewport content width).
+- Mobile shell at 360px: sidebar hidden, bottom navigation shows all four labels on one line inside their 86.2px cells and inside the viewport. Measured in the browser: New check 2–84px, History 88–170px, Scam guide 174–257px, Report fraud 261–343px. No horizontal overflow (`scrollWidth` 345px). Tabs stay on one line and are 48px tall.
 - Empty state: labelled "Try an example" sample data. All three sample buttons show a "Sample result" label and produce High risk, Be careful and No strong signs.
 - Result order: verdict with icon and text, What to do now, expandable Reasons, nested Show details. Link highlight marks only the suspicious part of the domain (`examplebank-kyc`). UPI shows payee and amount.
-- Loading: with the network delayed in the browser, the result column showed the real message check steps advancing instead of a spinner.
+- Loading: the result column shows honest copy ("Checking the message", "This usually takes a few seconds", "The result will appear here when the check finishes") and no simulated step text. Checked by the `CheckingProgress` test and by reading the component; a live delayed-network capture was not repeated after this fix.
 - Error: with the backend database not ready, the form showed "Something went wrong. Please try again." with Try again.
 - Real scan: a message with a bad KYC link returned High risk from the local API, with no sample label.
-- Signed in: after register, login and a saved URL scan, Recent checks showed a table with Type, Item, Verdict and Time (Link, examplebank-kyc.example, High risk, 8:14 PM).
+- Signed in: after register, login and a saved URL scan, Recent checks showed a table with Type, Item, Verdict and Time. On the fixed build, a second signed-in URL scan updated the table from 1 to 2 rows without a page reload. Deleting the saved check from its detail page and returning home left only the remaining row.
 - Genuine OTP message check and history/detail flows worked earlier in the same local setup.
 
 Screenshots: `v2-home-desktop-empty.png`, `v2-home-high-risk-desktop.png`, `v2-home-caution-desktop.png`, `v2-home-no-strong-signs-desktop.png`, `v2-home-checking-progress.png`, `v2-home-error-state.png`, `v2-home-signed-in-desktop.png`. Earlier screenshots: `mobile-empty.png`, `mobile-result-url.png`, `mobile-result-upi.png`, `mobile-history-empty.png`, `mobile-scan-detail.png`, `desktop-result-url.png`, `extension-popup.png`.
