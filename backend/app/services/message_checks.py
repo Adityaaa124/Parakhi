@@ -23,7 +23,8 @@ _LOAN_WORDS = ("instant loan", "pre-approved loan", "loan approved", "personal l
 
 _CLAUSE_SPLIT_RE = re.compile(r"[.!?;\n]+|,\s*|\b(?:but|instead|however|yet|so|then)\b")
 _NEGATION_RE = re.compile(
-    r"\b(?:do not|don't|never|not to|must not|cannot|can't|should not|shouldn't|will not|won't)\b"
+    r"\b(?:do not|don't|never|not to|must not|cannot|can't|should not|shouldn't|will not|won't|"
+    r"mat karein|mat karo|mat karna|mat batayein|mat batana|na karein|na karna|nahi karna)\b"
 )
 _VERB_LIST_RE = re.compile(
     r"^(?:or\s+)?(?:" + "|".join(_VERBS_SHARE) + r")\b.*\b(?:or|and)\s+(?:"
