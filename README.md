@@ -12,8 +12,21 @@ It combines clear rules, threat lists, a small text classifier and safe network 
 backend/       FastAPI API, rules, scoring, auth, history, safe fetcher, ML model
 frontend/      React + TypeScript + Vite + Tailwind web app
 extension/     Chrome Manifest V3 extension
-docs/          API, architecture, testing, privacy and demo notes
+docs/          API, architecture, requirements, testing, privacy and demo notes
 ```
+
+## Docs
+
+- [Requirements and scope](docs/requirements.md)
+- [Existing systems comparison](docs/existing-systems.md)
+- [References](docs/references.md)
+- [Architecture and workflow](docs/architecture.md)
+- [API reference](docs/api.md)
+- [Testing](docs/testing.md)
+- [Privacy notice](docs/privacy.md)
+- [Demo plan](docs/demo.md)
+- [Design plan](docs/design-plan.md)
+- [Blueprint progress checklist](docs/blueprint-checklist.md)
 
 ## Quick start (local, Windows with Git Bash or WSL)
 

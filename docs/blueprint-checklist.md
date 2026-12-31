@@ -121,16 +121,14 @@ Legend: `[x]` done, `[~]` partly done or unverified, `[ ]` not done.
 
 ## Phase 13: Documentation and presentation
 
-- [x] README, API reference, architecture, testing, privacy, demo plan, design plan and wireframes.
-- [x] Architecture Mermaid diagrams: data flow, ER, authentication.
+- [x] README, API reference, architecture, testing, privacy, demo plan, design plan, requirements, existing systems comparison, references and wireframes.
+- [x] Architecture Mermaid diagrams: user workflow, data flow, ER, authentication.
 - [x] Screenshots in `docs/screenshots/`.
 - [x] Testing results and model metrics, with limits.
 - [x] Limitations and future scope in README.
-- [~] User workflow diagram is described in text but not drawn as its own Mermaid diagram.
-- [ ] Abstract, problem statement and objectives as a separate document (partly in README and blueprint).
-- [ ] Existing systems comparison with sources.
-- [ ] Functional and non-functional requirements document.
-- [ ] References list (RBI circular, OWASP, NPCI, datasets, libraries).
+- [x] Problem statement, objectives, functional requirements and non-functional requirements in `docs/requirements.md`.
+- [x] Existing systems comparison with sources in `docs/existing-systems.md`.
+- [x] References list in `docs/references.md`.
 - [ ] Recorded demo video and rehearsal not done.
 
 ## Final deliverables (section 14)
@@ -151,5 +149,5 @@ Legend: `[x]` done, `[~]` partly done or unverified, `[ ]` not done.
 1. Deploy API, database and frontend; set real API hosts in `frontend/vercel.json` and the extension; add a scheduled feed import workflow.
 2. Test the PostgreSQL and Docker path and the real Chrome extension.
 3. Add Playwright end-to-end tests, a Locust smoke load test, and run CI checks including dependency audits.
-4. Complete documentation gaps: requirements, existing systems comparison, references, demo video.
+4. Record the demo video and rehearse the demo plan.
 5. Run a small user acceptance check with non-technical users and check camera and screen reader flows.

@@ -9,6 +9,30 @@ Chrome ext ────┴─ HTTPS JSON → FastAPI routes → services → rep
 
 ## Diagrams
 
+### User workflow
+
+```mermaid
+flowchart TD
+  A[Open Parakhi] --> B{What do you want to check?}
+  B -->|Link| C[Paste or type a link]
+  B -->|QR / UPI| D[Scan with camera, upload an image or paste a UPI link]
+  D --> E[QR image is decoded in the browser]
+  B -->|Message| F[Paste the message text]
+  C --> G[Input is validated in the browser and sent to the API]
+  E --> G
+  F --> G
+  G --> H[API runs rules, scoring, local blocklist, optional network checks and the model]
+  H --> I[Show verdict, score, reasons and next steps]
+  I --> J{Signed in?}
+  J -->|No| K[Nothing is saved]
+  J -->|Yes| L[Save check with redacted subject to history]
+  L --> M[Open saved check, send feedback or delete]
+  I --> N{High risk?}
+  N -->|Yes| O[Call 1930 or report on cybercrime.gov.in]
+  K --> P[Run another check or open the scam guide]
+  M --> P
+```
+
 ### Data flow
 
 ```mermaid
