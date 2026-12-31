@@ -67,7 +67,14 @@ def get_scan(scan_id: str, user: CurrentUser, db: DbSession):
     return ScanDetail(
         **summary.model_dump(),
         signals=[
-            SignalOut(code=s.code, points=s.points, message=s.message, severity=severity_for(s.points))
+            SignalOut(
+                code=s.code,
+                points=s.points,
+                message=s.message,
+                category=s.category,
+                explanation=s.explanation,
+                severity=severity_for(s.points),
+            )
             for s in scan.signals
         ],
         advice=advice_for(scan.verdict),

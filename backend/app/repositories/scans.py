@@ -34,6 +34,8 @@ def create_scan(
                 code=signal["code"][:50],
                 points=signal["points"],
                 message=signal["message"],
+                category=signal.get("category", "General")[:40],
+                explanation=signal.get("explanation", ""),
             )
         )
     db.commit()

@@ -22,7 +22,7 @@ Errors always use one shape:
 | `GET /scans` | History | `page`, `limit` (max 50) | 200 list | Yes | 401, 422 |
 | `GET /scans/{id}` | One result | path id | 200 detail | Yes | 401, 404 |
 | `DELETE /scans/{id}` | Delete one | path id | 204 | Yes | 401, 404 |
-| `POST /scans/{id}/feedback` | Report accuracy | `{label}`: `scam` / `safe` / `unsure` | 204 | Yes | 401, 404, 422 |
+| `POST /scans/{id}/feedback` | Report accuracy | `{label}`: `scam` / `genuine` / `unsure` | 204 | Yes | 401, 404, 422 |
 
 ## Scan result
 
@@ -33,9 +33,9 @@ Errors always use one shape:
   "score": 60,
   "verdict": "high_risk",
   "signals": [
-    {"code": "BRAND_LOOKALIKE", "points": 35, "message": "The address imitates a bank name but is not its verified domain.", "severity": "high"},
-    {"code": "URGENT_PATH", "points": 15, "message": "The link asks you to verify or update details.", "severity": "medium"},
-    {"code": "NO_HTTPS", "points": 10, "message": "The connection is not encrypted (http, not https).", "severity": "low"}
+    {"code": "BRAND_LOOKALIKE", "points": 35, "message": "The address imitates a bank name but is not its verified domain.", "category": "Link", "explanation": "A bank or brand name appears on a domain that is not its verified one.", "severity": "high"},
+    {"code": "URGENT_PATH", "points": 15, "message": "The link asks you to verify or update details.", "category": "Link", "explanation": "The link address asks you to verify, update or claim something.", "severity": "medium"},
+    {"code": "NO_HTTPS", "points": 10, "message": "The connection is not encrypted (http, not https).", "category": "Connection", "explanation": "The link is not encrypted. Details you type could be read on the way.", "severity": "low"}
   ],
   "advice": "Do not enter details and do not pay. Report fraud on cybercrime.gov.in or call 1930."
 }
@@ -44,6 +44,7 @@ Errors always use one shape:
 - Verdicts: `no_strong_signs` (0–29), `suspicious` (30–59), `high_risk` (60–100).
 - A blocklist match gives at least 80.
 - The text classifier alone adds at most 30 points.
+- Every signal has a short `category` and a plain-language `explanation`.
 - Signals with `points: 0` are info notes (severity `info`).
 - `scan_id` is set only when the caller is signed in.
 

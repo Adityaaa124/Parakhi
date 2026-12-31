@@ -85,13 +85,15 @@ class ScanSignal(Base):
     code: Mapped[str] = mapped_column(String(50), nullable=False)
     points: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False, default="General")
+    explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
 
     scan: Mapped[Scan] = relationship(back_populates="signals")
 
 
 class Feedback(Base):
     __tablename__ = "feedback"
-    __table_args__ = (CheckConstraint("label IN ('scam', 'safe', 'unsure')", name="ck_feedback_label"),)
+    __table_args__ = (CheckConstraint("label IN ('scam', 'genuine', 'unsure')", name="ck_feedback_label"),)
 
     scan_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("scans.id", ondelete="CASCADE"), primary_key=True

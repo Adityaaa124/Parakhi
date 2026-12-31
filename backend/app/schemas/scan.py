@@ -22,6 +22,8 @@ class SignalOut(BaseModel):
     code: str
     points: int
     message: str
+    category: str
+    explanation: str
     severity: Severity
 
 
@@ -65,4 +67,4 @@ class ScanListResponse(BaseModel):
 
 
 class FeedbackRequest(BaseModel):
-    label: Literal["scam", "safe", "unsure"]
+    label: Literal["scam", "genuine", "unsure"]

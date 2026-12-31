@@ -11,7 +11,7 @@ def test_verdict_boundaries():
 
 
 def test_combine_caps_at_100_and_ignores_zero_points():
-    signals = [Signal("A", 70, "a"), Signal("B", 50, "b"), Signal("INFO", 0, "info")]
+    signals = [Signal("NO_HTTPS", 70, "a"), Signal("BRAND_LOOKALIKE", 50, "b"), Signal("VERIFIED_DOMAIN", 0, "info")]
     score, verdict, out = combine(signals)
     assert score == 100
     assert verdict == "high_risk"
@@ -20,7 +20,7 @@ def test_combine_caps_at_100_and_ignores_zero_points():
 
 
 def test_blocklist_sets_min_score_80():
-    score, verdict, _out = combine([Signal("INFO", 0, "info")], blocklisted=True)
+    score, verdict, _out = combine([Signal("DOMAIN_AGE_UNKNOWN", 0, "info")], blocklisted=True)
     assert score == 80
     assert verdict == "high_risk"
 
