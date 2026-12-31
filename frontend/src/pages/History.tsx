@@ -1,22 +1,10 @@
-import { MessageSquareText, QrCode, ShieldAlert, ShieldCheck, TriangleAlert, Link2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { HistoryPage } from "../api/types";
 import BackButton from "../components/BackButton";
 import FeedbackActions from "../components/FeedbackActions";
 import { Link } from "../router";
-
-const VERDICT_META = {
-  high_risk: { text: "High risk", icon: ShieldAlert, className: "text-risk" },
-  suspicious: { text: "Be careful", icon: TriangleAlert, className: "text-warn" },
-  no_strong_signs: { text: "No strong signs", icon: ShieldCheck, className: "text-safe" },
-} as const;
-
-const KIND_META = {
-  url: { text: "Link", icon: Link2 },
-  upi: { text: "QR / UPI", icon: QrCode },
-  message: { text: "Message", icon: MessageSquareText },
-} as const;
+import { KIND_META, VERDICT_META } from "../verdicts";
 
 export default function History({ onChanged }: { onChanged?: () => void }) {
   const [data, setData] = useState<HistoryPage | null>(null);
@@ -88,10 +76,10 @@ export default function History({ onChanged }: { onChanged?: () => void }) {
       {!loading && data && data.items.length > 0 && (
         <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface px-4 sm:px-5">
           {data.items.map((scan) => {
-            const verdict = VERDICT_META[scan.verdict as keyof typeof VERDICT_META] ?? VERDICT_META.suspicious;
-            const kind = KIND_META[scan.kind as keyof typeof KIND_META] ?? KIND_META.url;
-            const VerdictIcon = verdict.icon;
-            const KindIcon = kind.icon;
+            const verdict = VERDICT_META[scan.verdict];
+            const kind = KIND_META[scan.kind];
+            const VerdictIcon = verdict.Icon;
+            const KindIcon = kind.Icon;
             return (
               <li key={scan.id} className="py-4">
                 <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
@@ -104,12 +92,12 @@ export default function History({ onChanged }: { onChanged?: () => void }) {
                     </Link>
                     <p className="flex items-center gap-1.5 text-base text-ink-soft">
                       <KindIcon aria-hidden="true" className="h-4 w-4" />
-                      {kind.text} · {new Date(scan.created_at).toLocaleString()}
+                      {kind.label} · {new Date(scan.created_at).toLocaleString()}
                     </p>
                   </div>
-                  <p className={`inline-flex items-center gap-1.5 text-base font-semibold ${verdict.className}`}>
+                  <p className={`inline-flex items-center gap-1.5 text-base font-semibold ${verdict.textClass}`}>
                     <VerdictIcon aria-hidden="true" className="h-5 w-5" />
-                    {verdict.text}
+                    {verdict.label}
                   </p>
                 </div>
                 <FeedbackActions scanId={scan.id} onDeleted={handleDeleted} />

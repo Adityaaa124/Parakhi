@@ -1,11 +1,6 @@
-import { FlaskConical, Link2, MessageSquareText, QrCode } from "lucide-react";
+import { FlaskConical } from "lucide-react";
 import { SAMPLES, type SampleExample } from "../sampleData";
-
-const ICONS = {
-  url: Link2,
-  upi: QrCode,
-  message: MessageSquareText,
-} as const;
+import { KIND_META, VERDICT_META } from "../verdicts";
 
 export default function ExamplePicker({ onSelect }: { onSelect: (sample: SampleExample) => void }) {
   return (
@@ -24,13 +19,8 @@ export default function ExamplePicker({ onSelect }: { onSelect: (sample: SampleE
       </div>
       <ul className="divide-y divide-line p-2 sm:p-3">
         {SAMPLES.map((sample) => {
-          const Icon = ICONS[sample.tab];
-          const verdict =
-            sample.result.verdict === "high_risk"
-              ? "High risk"
-              : sample.result.verdict === "suspicious"
-                ? "Be careful"
-                : "No strong signs";
+          const Icon = KIND_META[sample.tab].Icon;
+          const verdict = VERDICT_META[sample.result.verdict].label;
           return (
             <li key={sample.id}>
               <button

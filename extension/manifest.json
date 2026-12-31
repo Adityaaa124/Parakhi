@@ -3,7 +3,7 @@
   "name": "Parakhi",
   "version": "0.1.0",
   "description": "Check the current link for scam signs.",
-  "permissions": ["activeTab", "contextMenus", "storage"],
+  "permissions": ["activeTab", "contextMenus"],
   "host_permissions": ["https://REPLACE-WITH-YOUR-RENDER-API.onrender.com/*"],
   "background": {
     "service_worker": "background.js"

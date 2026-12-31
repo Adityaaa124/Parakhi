@@ -5,12 +5,7 @@ import BackButton from "../components/BackButton";
 import FeedbackActions from "../components/FeedbackActions";
 import RiskResult from "../components/RiskResult";
 import { navigate } from "../router";
-
-const KIND_TEXT: Record<string, string> = {
-  url: "Link",
-  upi: "UPI payment",
-  message: "Message",
-};
+import { KIND_META } from "../verdicts";
 
 export default function ScanDetail({ id, onChanged }: { id: string; onChanged?: () => void }) {
   const [detail, setDetail] = useState<ScanDetailData | null>(null);
@@ -60,7 +55,7 @@ export default function ScanDetail({ id, onChanged }: { id: string; onChanged?: 
         <>
           <h1 className="mt-3 text-[26px] font-bold leading-tight text-indigo sm:text-[30px]">Saved check</h1>
           <p className="mt-1 break-all text-base text-ink-soft">
-            {KIND_TEXT[detail.kind] ?? detail.kind} · {detail.subject} · {new Date(detail.created_at).toLocaleString()}
+            {KIND_META[detail.kind].label} · {detail.subject} · {new Date(detail.created_at).toLocaleString()}
           </p>
           <div className="mt-4">
             <RiskResult

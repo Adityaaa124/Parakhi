@@ -7,7 +7,7 @@ import type { ScanResult } from "../api/types";
 interface Props {
   onResult: (result: ScanResult, input: string) => void;
   initialValue?: string;
-  onCheckingChange?: (checking: boolean, input: string) => void;
+  onCheckingChange?: (checking: boolean) => void;
 }
 
 function decodeImage(file: File): Promise<string> {
@@ -66,7 +66,7 @@ export default function QrScanner({ onResult, initialValue = "", onCheckingChang
       return;
     }
     setLoading(true);
-    onCheckingChange?.(true, value);
+    onCheckingChange?.(true);
     try {
       const result = await api.scanUpi(value);
       onResult(result, value);
@@ -74,7 +74,7 @@ export default function QrScanner({ onResult, initialValue = "", onCheckingChang
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
-      onCheckingChange?.(false, value);
+      onCheckingChange?.(false);
     }
   }
   scanRef.current = scan;

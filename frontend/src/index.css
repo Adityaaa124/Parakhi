@@ -18,10 +18,6 @@
   --color-safe: #137a4b;
   --color-safe-bg: #eaf7f0;
   --color-safe-line: #a9ddbf;
-  --color-calm: #137a4b;
-  --color-calm-bg: #eaf7f0;
-  --color-calm-line: #a9ddbf;
-
   --color-warn: #8a5300;
   --color-warn-bg: #fff1cc;
   --color-warn-line: #ebcb80;
@@ -150,10 +146,7 @@ body {
   }
 }
 
-.verdict-title {
-  color: var(--verdict);
-}
-
+.verdict-title,
 .verdict-lead {
   color: var(--verdict);
 }

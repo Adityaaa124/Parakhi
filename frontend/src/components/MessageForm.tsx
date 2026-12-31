@@ -6,7 +6,7 @@ import type { ScanResult } from "../api/types";
 interface Props {
   onResult: (result: ScanResult, input: string) => void;
   initialValue?: string;
-  onCheckingChange?: (checking: boolean, input: string) => void;
+  onCheckingChange?: (checking: boolean) => void;
 }
 
 export default function MessageForm({ onResult, initialValue = "", onCheckingChange }: Props) {
@@ -40,7 +40,7 @@ export default function MessageForm({ onResult, initialValue = "", onCheckingCha
       return;
     }
     setLoading(true);
-    onCheckingChange?.(true, trimmed);
+    onCheckingChange?.(true);
     try {
       const result = await api.scanMessage(trimmed);
       onResult(result, trimmed);
@@ -48,7 +48,7 @@ export default function MessageForm({ onResult, initialValue = "", onCheckingCha
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
-      onCheckingChange?.(false, trimmed);
+      onCheckingChange?.(false);
     }
   }
 

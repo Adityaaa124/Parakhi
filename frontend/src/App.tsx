@@ -22,6 +22,18 @@ function tabPath(tab: Tab): string {
   return "/";
 }
 
+function SignInPanel({ title, note }: { title: string; note?: string }) {
+  return (
+    <section className="mx-auto max-w-lg rounded-xl border border-line bg-surface px-5 py-8 text-center">
+      <p className="text-lg font-semibold text-indigo">{title}</p>
+      {note && <p className="mt-1 text-base text-ink-soft">{note}</p>}
+      <Link to="/login" className="btn-primary mt-4">
+        Sign in
+      </Link>
+    </section>
+  );
+}
+
 export default function App() {
   const path = usePath();
   const [user, setUser] = useState<User | null>(null);
@@ -107,13 +119,7 @@ export default function App() {
             ) : user ? (
               <History onChanged={bumpHistory} />
             ) : (
-              <section className="mx-auto max-w-lg rounded-xl border border-line bg-surface px-5 py-8 text-center">
-                <p className="text-lg font-semibold text-indigo">Sign in to see your checks.</p>
-                <p className="mt-1 text-base text-ink-soft">Your history is private to your account.</p>
-                <Link to="/login" className="btn-primary mt-4">
-                  Sign in
-                </Link>
-              </section>
+              <SignInPanel title="Sign in to see your checks." note="Your history is private to your account." />
             ))}
 
           {detailMatch &&
@@ -124,12 +130,7 @@ export default function App() {
             ) : user ? (
               <ScanDetail id={detailMatch[1]} onChanged={bumpHistory} />
             ) : (
-              <section className="mx-auto max-w-lg rounded-xl border border-line bg-surface px-5 py-8 text-center">
-                <p className="text-lg font-semibold text-indigo">Sign in to see this check.</p>
-                <Link to="/login" className="btn-primary mt-4">
-                  Sign in
-                </Link>
-              </section>
+              <SignInPanel title="Sign in to see this check." />
             ))}
 
           {!isHome && path !== "/login" && path !== "/history" && path !== "/guide" && path !== "/report" && !detailMatch && (

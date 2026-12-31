@@ -1,6 +1,6 @@
 import type { ScanResult } from "./api/types";
 
-export type CheckTab = "url" | "upi" | "message";
+export type CheckTab = ScanResult["kind"];
 
 export interface SampleExample {
   id: string;

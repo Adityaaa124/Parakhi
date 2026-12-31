@@ -1,37 +1,6 @@
-import {
-  ChevronDown,
-  CircleCheck,
-  ExternalLink,
-  OctagonX,
-  PhoneCall,
-  QrCode,
-  TriangleAlert,
-} from "lucide-react";
+import { ChevronDown, ExternalLink, PhoneCall, QrCode } from "lucide-react";
 import type { Payee, ScanResult, Verdict } from "../api/types";
-
-const VERDICT_META: Record<
-  Verdict,
-  { label: string; lead: string; Icon: typeof OctagonX; badgeClass: string }
-> = {
-  high_risk: {
-    label: "High risk",
-    lead: "This shows strong signs of a scam.",
-    Icon: OctagonX,
-    badgeClass: "bg-risk text-white",
-  },
-  suspicious: {
-    label: "Be careful",
-    lead: "This has some warning signs.",
-    Icon: TriangleAlert,
-    badgeClass: "bg-warn text-white",
-  },
-  no_strong_signs: {
-    label: "No strong signs",
-    lead: "Our checks found no strong warning signs.",
-    Icon: CircleCheck,
-    badgeClass: "bg-safe text-white",
-  },
-};
+import { VERDICT_META } from "../verdicts";
 
 const ACTIONS: Record<Verdict, string[]> = {
   high_risk: [

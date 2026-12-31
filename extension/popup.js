@@ -21,6 +21,12 @@ const ACTIONS = {
   ],
 };
 
+const BADGES = {
+  high_risk: { text: "!", color: "#c62828" },
+  suspicious: { text: "?", color: "#8a5300" },
+  no_strong_signs: { text: "i", color: "#137a4b" },
+};
+
 const BRAND_CODES = ["BRAND_LOOKALIKE", "BANK_DOMAIN_UNVERIFIED", "HYPHENATED_DOMAIN"];
 const TWO_PART_SUFFIXES = ["co", "bank", "org", "net", "gov", "ac", "edu", "res", "nic", "firm", "gen", "ind"];
 
@@ -33,18 +39,13 @@ let currentTabId = null;
 
 function highlightAddress(input, codes) {
   const trimmed = (input || "").trim();
-  const match = trimmed.match(/^([a-z][a-z0-9+.-]*:\/\/)?([^/?#]*)([^?#]*)(\?[^#]*)?(#.*)?$/i);
+  const match = trimmed.match(/^([a-z][a-z0-9+.-]*:\/\/)?([^/?#]*)/i);
   if (!trimmed || !match) return [{ text: trimmed, suspect: false }];
 
   const scheme = match[1] || "";
   const authority = match[2] || "";
-  const path = match[3] || "";
-  const query = match[4] || "";
   const ranges = [];
   const authStart = scheme.length;
-  const authEnd = authStart + authority.length;
-  const pathStart = authEnd;
-  const queryStart = pathStart + path.length;
 
   const at = authority.lastIndexOf("@");
   const userInfoLength = at >= 0 ? at + 1 : 0;
@@ -78,11 +79,6 @@ function highlightAddress(input, codes) {
     if (codes.has("SUSPICIOUS_TLD")) ranges.push([tldStart, hostEnd]);
     if (codes.has("SHORTENER")) ranges.push([hostStart, hostEnd]);
   }
-  if (codes.has("NO_HTTPS") && scheme) ranges.push([0, scheme.length]);
-  if ((codes.has("URGENT_PATH") || codes.has("LONG_URL")) && queryStart + query.length > pathStart) {
-    ranges.push([pathStart, queryStart + query.length]);
-  }
-
   if (ranges.length === 0) return [{ text: trimmed, suspect: false }];
 
   const clamped = ranges
@@ -134,7 +130,7 @@ function renderResult(data, inputUrl) {
     }
     addressBox.appendChild(addressLine);
     if (Array.from(addressLine.querySelectorAll("mark")).length > 0) {
-      addressBox.appendChild(element("p", "hint", "The highlighted part is what raises a warning."));
+      addressBox.appendChild(element("p", "hint", "The highlighted part of the domain raises a warning."));
     }
     card.appendChild(addressBox);
   }
@@ -222,13 +218,11 @@ checkButton.addEventListener("click", async () => {
       throw new Error((data && data.error && data.error.message) || "Check failed.");
     }
     renderResult(data, currentUrl);
-    await chrome.storage.local.set({ lastResult: { url: currentUrl, result: data } });
     if (currentTabId !== undefined) {
-      const badge = data.verdict === "high_risk" ? "!" : data.verdict === "suspicious" ? "?" : "i";
-      const color = data.verdict === "high_risk" ? "#A61B1B" : data.verdict === "suspicious" ? "#8A5300" : "#0B5E57";
+      const badge = BADGES[data.verdict] || BADGES.no_strong_signs;
       const label = (VERDICT_META[data.verdict] || { label: "Check done" }).label;
-      chrome.action.setBadgeText({ tabId: currentTabId, text: badge });
-      chrome.action.setBadgeBackgroundColor({ tabId: currentTabId, color });
+      chrome.action.setBadgeText({ tabId: currentTabId, text: badge.text });
+      chrome.action.setBadgeBackgroundColor({ tabId: currentTabId, color: badge.color });
       chrome.action.setTitle({ tabId: currentTabId, title: `Parakhi: ${label}` });
     }
   } catch (error) {

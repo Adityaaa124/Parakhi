@@ -45,7 +45,7 @@ export default function Home({ tab, onTabChange, results, onResult, onClear, his
   const active = TABS.find((item) => item.id === tab) ?? TABS[0];
   const current = results[tab];
   const [prefill, setPrefill] = useState(EMPTY_PREFILL);
-  const [checking, setChecking] = useState<{ tab: Tab; input: string } | null>(null);
+  const [checkingTab, setCheckingTab] = useState<Tab | null>(null);
 
   function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let nextIndex = index;
@@ -70,9 +70,7 @@ export default function Home({ tab, onTabChange, results, onResult, onClear, his
   }
 
   function setCheckingFor(activeTab: Tab) {
-    return (isChecking: boolean, input: string) => {
-      setChecking(isChecking ? { tab: activeTab, input } : null);
-    };
+    return (isChecking: boolean) => setCheckingTab(isChecking ? activeTab : null);
   }
 
   return (
@@ -157,8 +155,8 @@ export default function Home({ tab, onTabChange, results, onResult, onClear, his
         </section>
 
         <div className="col-span-12 space-y-3 lg:col-span-5" aria-live="polite">
-          {checking ? (
-            <CheckingProgress kind={checking.tab} />
+          {checkingTab ? (
+            <CheckingProgress kind={checkingTab} />
           ) : current ? (
             <>
               <RiskResult result={current.result} input={current.input} sample={current.sample} />

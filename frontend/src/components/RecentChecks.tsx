@@ -1,20 +1,8 @@
-import { Link2, MessageSquareText, QrCode, ShieldAlert, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { HistoryPage } from "../api/types";
 import { Link } from "../router";
-
-const VERDICT = {
-  high_risk: { label: "High risk", icon: ShieldAlert, className: "text-risk" },
-  suspicious: { label: "Be careful", icon: TriangleAlert, className: "text-warn" },
-  no_strong_signs: { label: "No strong signs", icon: ShieldCheck, className: "text-safe" },
-} as const;
-
-const TYPE = {
-  url: { label: "Link", icon: Link2 },
-  upi: { label: "QR / UPI", icon: QrCode },
-  message: { label: "Message", icon: MessageSquareText },
-} as const;
+import { KIND_META, VERDICT_META } from "../verdicts";
 
 function shortTime(iso: string): string {
   const date = new Date(iso);
@@ -74,7 +62,7 @@ export default function RecentChecks({ refreshKey = 0 }: { refreshKey?: number }
       )}
 
       {!loading && !error && data && data.items.length === 0 && (
-        <p className="py-5 text-base text-ink-soft">No saved checks yet. Your checks will appear here after you sign in and run one.</p>
+        <p className="py-5 text-base text-ink-soft">No saved checks yet. Run a check while signed in and it will appear here.</p>
       )}
 
       {!loading && !error && data && data.items.length > 0 && (
@@ -90,10 +78,10 @@ export default function RecentChecks({ refreshKey = 0 }: { refreshKey?: number }
             </thead>
             <tbody>
               {data.items.map((scan) => {
-                const type = TYPE[scan.kind] ?? TYPE.url;
-                const verdict = VERDICT[scan.verdict] ?? VERDICT.suspicious;
-                const TypeIcon = type.icon;
-                const VerdictIcon = verdict.icon;
+                const type = KIND_META[scan.kind];
+                const verdict = VERDICT_META[scan.verdict];
+                const TypeIcon = type.Icon;
+                const VerdictIcon = verdict.Icon;
                 return (
                   <tr key={scan.id} className="border-b border-line/70 last:border-0">
                     <td className="py-3 pr-3 align-middle">
@@ -110,7 +98,7 @@ export default function RecentChecks({ refreshKey = 0 }: { refreshKey?: number }
                         {scan.subject}
                       </Link>
                     </td>
-                    <td className={`py-3 pr-3 align-middle font-semibold ${verdict.className}`}>
+                    <td className={`py-3 pr-3 align-middle font-semibold ${verdict.textClass}`}>
                       <span className="inline-flex items-center gap-1.5">
                         <VerdictIcon aria-hidden="true" className="h-4 w-4" />
                         {verdict.label}
