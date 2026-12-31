@@ -47,17 +47,17 @@ export default function FeedbackActions({ scanId, onDeleted }: Props) {
   return (
     <div className="mt-3">
       {sent ? (
-        <p role="status" className="text-sm text-calm">
+        <p role="status" className="text-base text-safe">
           Thanks. Your feedback was saved.
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-ink-soft">Was this result right?</span>
+          <span className="text-base text-ink-soft">Was this result right?</span>
           {OPTIONS.map((option) => (
             <button
               key={option.label}
               type="button"
-              className="btn-secondary px-3 text-sm"
+              className="btn-secondary px-3"
               disabled={busy}
               onClick={() => void send(option.label)}
             >
@@ -70,10 +70,10 @@ export default function FeedbackActions({ scanId, onDeleted }: Props) {
       <div className="mt-3">
         {confirmDelete ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium">Delete this check? This cannot be undone.</span>
+            <span className="text-base font-medium">Delete this check? This cannot be undone.</span>
             <button
               type="button"
-              className="btn-emergency min-h-11 px-4 py-2 text-sm"
+              className="btn-emergency min-h-11 px-4 py-2"
               disabled={busy}
               onClick={() => void remove()}
             >
@@ -81,7 +81,7 @@ export default function FeedbackActions({ scanId, onDeleted }: Props) {
             </button>
             <button
               type="button"
-              className="btn-secondary px-4 py-2 text-sm"
+              className="btn-secondary px-4 py-2"
               disabled={busy}
               onClick={() => setConfirmDelete(false)}
             >
@@ -89,14 +89,14 @@ export default function FeedbackActions({ scanId, onDeleted }: Props) {
             </button>
           </div>
         ) : (
-          <button type="button" className="btn-quiet px-3 text-sm text-risk" onClick={() => setConfirmDelete(true)}>
+          <button type="button" className="btn-quiet px-3 text-risk" onClick={() => setConfirmDelete(true)}>
             Delete
           </button>
         )}
       </div>
 
       {error && (
-        <p role="alert" className="mt-2 text-sm font-medium text-risk">
+        <p role="alert" className="mt-2 text-base font-medium text-risk">
           {error}
         </p>
       )}

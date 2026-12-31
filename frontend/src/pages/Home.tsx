@@ -1,34 +1,50 @@
-import type { KeyboardEvent } from "react";
+import { Link2, MessageSquareText, QrCode } from "lucide-react";
+import { useState, type KeyboardEvent } from "react";
 import type { ScanResult, User } from "../api/types";
+import CheckingProgress from "../components/CheckingProgress";
+import CommonScams from "../components/CommonScams";
+import ExamplePicker from "../components/ExamplePicker";
 import MessageForm from "../components/MessageForm";
 import QrScanner from "../components/QrScanner";
+import RecentChecks from "../components/RecentChecks";
 import RiskResult from "../components/RiskResult";
 import UrlForm from "../components/UrlForm";
 import { Link } from "../router";
+import type { CheckTab, SampleExample } from "../sampleData";
 
-export type Tab = "url" | "upi" | "message";
+export type Tab = CheckTab;
 export interface SavedResult {
   result: ScanResult;
   input: string;
+  sample?: boolean;
 }
 
-const TABS: { id: Tab; label: string; hint: string }[] = [
-  { id: "url", label: "Link", hint: "Paste a website link from a message, email or browser." },
-  { id: "upi", label: "QR / UPI", hint: "Scan a payment QR or paste a UPI payment link." },
-  { id: "message", label: "Message", hint: "Paste an SMS, WhatsApp or email message." },
+const TABS: { id: Tab; label: string; hint: string; icon: typeof Link2 }[] = [
+  { id: "url", label: "Link", hint: "Paste a website link from a message, email or browser.", icon: Link2 },
+  { id: "upi", label: "QR / UPI", hint: "Scan a payment QR with your camera, upload an image, or paste a UPI link.", icon: QrCode },
+  { id: "message", label: "Message", hint: "Paste an SMS, WhatsApp or email message.", icon: MessageSquareText },
 ];
 
 interface Props {
   tab: Tab;
   onTabChange: (tab: Tab) => void;
   results: Record<Tab, SavedResult | null>;
-  onResult: (tab: Tab, result: ScanResult, input: string) => void;
+  onResult: (tab: Tab, result: ScanResult, input: string, sample?: boolean) => void;
+  onClear?: (tab: Tab) => void;
   user: User | null;
 }
 
-export default function Home({ tab, onTabChange, results, onResult, user }: Props) {
+const EMPTY_PREFILL: Record<Tab, { text: string; nonce: number }> = {
+  url: { text: "", nonce: 0 },
+  upi: { text: "", nonce: 0 },
+  message: { text: "", nonce: 0 },
+};
+
+export default function Home({ tab, onTabChange, results, onResult, onClear, user }: Props) {
   const active = TABS.find((item) => item.id === tab) ?? TABS[0];
   const current = results[tab];
+  const [prefill, setPrefill] = useState(EMPTY_PREFILL);
+  const [checking, setChecking] = useState<{ tab: Tab; input: string } | null>(null);
 
   function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let nextIndex = index;
@@ -43,20 +59,36 @@ export default function Home({ tab, onTabChange, results, onResult, user }: Prop
     window.setTimeout(() => document.getElementById(`tab-${next.id}`)?.focus(), 0);
   }
 
-  return (
-    <div className="mx-auto max-w-5xl">
-      <section className="mb-6">
-        <h1 className="text-3xl font-bold leading-tight sm:text-4xl">Check before you click or pay.</h1>
-        <p className="mt-2 text-lg text-ink-soft">
-          Paste a link, a UPI QR code or a message. Parakhi shows the risk signs and what to do next.
-        </p>
-      </section>
+  function handleSample(sample: SampleExample) {
+    setPrefill((previous) => ({
+      ...previous,
+      [sample.tab]: { text: sample.input, nonce: previous[sample.tab].nonce + 1 },
+    }));
+    onTabChange(sample.tab);
+    onResult(sample.tab, sample.result, sample.input, true);
+  }
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
-        <section className="panel" aria-label="Check a link, QR code or message">
-          <div role="tablist" aria-label="What do you want to check?" className="flex flex-wrap gap-1 rounded-xl bg-paper p-1">
+  function setCheckingFor(activeTab: Tab) {
+    return (isChecking: boolean, input: string) => {
+      setChecking(isChecking ? { tab: activeTab, input } : null);
+    };
+  }
+
+  return (
+    <div>
+      <div className="mb-5 sm:mb-6">
+        <h1 className="text-[26px] font-bold leading-tight text-indigo sm:text-[32px]">Check before you click or pay.</h1>
+        <p className="mt-1 max-w-2xl text-lg text-ink-soft">
+          Paste a link, a UPI QR or a message. Parakhi shows the risk signs and what to do next.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-12 items-start gap-5 lg:gap-6">
+        <section className="checker-panel col-span-12 lg:col-span-7" aria-label="Check a link, QR code or message">
+          <div role="tablist" aria-label="What do you want to check?" className="grid grid-cols-3 border-b border-line">
             {TABS.map((item, index) => {
               const selected = tab === item.id;
+              const Icon = item.icon;
               return (
                 <button
                   key={item.id}
@@ -68,24 +100,48 @@ export default function Home({ tab, onTabChange, results, onResult, user }: Prop
                   tabIndex={selected ? 0 : -1}
                   onClick={() => onTabChange(item.id)}
                   onKeyDown={(event) => handleTabKey(event, index)}
-                  className={`min-h-11 flex-1 rounded-lg px-3 py-2 text-base font-semibold ${
-                    selected ? "bg-surface text-primary shadow-sm" : "text-ink-soft hover:text-ink"
+                  className={`-mb-px flex min-h-12 items-center justify-center gap-1.5 whitespace-nowrap border-b-[3px] px-1 py-2 text-base font-semibold ${
+                    selected
+                      ? "border-primary text-primary"
+                      : "border-transparent text-ink-soft hover:border-line hover:text-ink"
                   }`}
                 >
+                  <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
                   {item.label}
                 </button>
               );
             })}
           </div>
 
-          <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-4">
+          <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-5">
             <p className="mb-4 text-base text-ink-soft">{active.hint}</p>
-            {tab === "url" && <UrlForm onResult={(result, input) => onResult("url", result, input)} />}
-            {tab === "upi" && <QrScanner onResult={(result, input) => onResult("upi", result, input)} />}
-            {tab === "message" && <MessageForm onResult={(result, input) => onResult("message", result, input)} />}
+            {tab === "url" && (
+              <UrlForm
+                key={`url-${prefill.url.nonce}`}
+                initialValue={prefill.url.text}
+                onCheckingChange={setCheckingFor("url")}
+                onResult={(result, input) => onResult("url", result, input, false)}
+              />
+            )}
+            {tab === "upi" && (
+              <QrScanner
+                key={`upi-${prefill.upi.nonce}`}
+                initialValue={prefill.upi.text}
+                onCheckingChange={setCheckingFor("upi")}
+                onResult={(result, input) => onResult("upi", result, input, false)}
+              />
+            )}
+            {tab === "message" && (
+              <MessageForm
+                key={`message-${prefill.message.nonce}`}
+                initialValue={prefill.message.text}
+                onCheckingChange={setCheckingFor("message")}
+                onResult={(result, input) => onResult("message", result, input, false)}
+              />
+            )}
           </div>
 
-          <p className="mt-4 text-sm text-ink-soft">
+          <p className="mt-5 border-t border-line pt-4 text-base text-ink-soft">
             {user ? (
               "Checks you run while signed in are saved to your history."
             ) : (
@@ -99,27 +155,61 @@ export default function Home({ tab, onTabChange, results, onResult, user }: Prop
           </p>
         </section>
 
-        <div aria-live="polite">
-          {current ? (
+        <div className="col-span-12 space-y-3 lg:col-span-5" aria-live="polite">
+          {checking ? (
+            <CheckingProgress kind={checking.tab} />
+          ) : current ? (
             <>
-              <RiskResult result={current.result} input={current.input} />
-              {user && current.result.scan_id && (
-                <p className="mt-3 text-sm text-ink-soft">
-                  Saved to your history.{" "}
-                  <Link to={`/history/${current.result.scan_id}`} className="font-semibold text-primary underline">
-                    Open saved check
-                  </Link>
+              <RiskResult result={current.result} input={current.input} sample={current.sample} />
+              {current.sample ? (
+                <p className="text-base text-ink-soft">
+                  This is a sample result with made-up data. Run your own check to see a real result.
                 </p>
+              ) : (
+                user &&
+                current.result.scan_id && (
+                  <p className="text-base text-ink-soft">
+                    Saved to your history.{" "}
+                    <Link to={`/history/${current.result.scan_id}`} className="font-semibold text-primary underline">
+                      Open saved check
+                    </Link>
+                  </p>
+                )
+              )}
+              {onClear && (
+                <button type="button" className="btn-quiet-muted -ml-3" onClick={() => onClear(tab)}>
+                  Start a new check
+                </button>
               )}
             </>
           ) : (
-            <section className="rounded-2xl border border-dashed border-line px-5 py-8 text-center lg:py-14">
-              <p className="text-base font-semibold">Your result will appear here.</p>
-              <p className="mt-1 text-base text-ink-soft">
-                You will see a clear verdict, what to do now, and the reasons.
-              </p>
-            </section>
+            <ExamplePicker onSelect={handleSample} />
           )}
+        </div>
+
+        <div className="col-span-12 mt-1 grid grid-cols-12 gap-5 lg:mt-2 lg:gap-6">
+          <div className="col-span-12 lg:col-span-7">
+            {user ? (
+              <RecentChecks />
+            ) : (
+              <section aria-labelledby="recent-checks-signed-out">
+                <div className="border-b border-line pb-3">
+                  <h2 id="recent-checks-signed-out" className="text-xl font-bold text-indigo">
+                    Recent checks
+                  </h2>
+                </div>
+                <p className="py-4 text-base text-ink-soft">
+                  <Link to="/login" className="font-semibold text-primary underline">
+                    Sign in
+                  </Link>{" "}
+                  to see your recent checks in one place. Your history is private to your account.
+                </p>
+              </section>
+            )}
+          </div>
+          <div className="col-span-12 lg:col-span-5">
+            <CommonScams />
+          </div>
         </div>
       </div>
     </div>

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api/client";
 import type { ScanResult, User } from "./api/types";
+import { AlreadyPaidStrip, MobileNav, Sidebar, TopBar } from "./components/ShellParts";
+import Guide from "./pages/Guide";
 import History from "./pages/History";
 import Home, { type SavedResult, type Tab } from "./pages/Home";
 import Login from "./pages/Login";
+import Report from "./pages/Report";
 import ScanDetail from "./pages/ScanDetail";
 import { Link, navigate, usePath } from "./router";
 
@@ -47,128 +50,102 @@ export default function App() {
     navigate("/");
   }, []);
 
-  function handleResult(tab: Tab, result: ScanResult, input: string) {
-    setResults((previous) => ({ ...previous, [tab]: { result, input } }));
+  function handleResult(tab: Tab, result: ScanResult, input: string, sample = false) {
+    setResults((previous) => ({ ...previous, [tab]: { result, input, sample } }));
+  }
+
+  function handleClear(tab: Tab) {
+    setResults((previous) => ({ ...previous, [tab]: null }));
   }
 
   const isHome = path === "/" || path === "/qr" || path === "/message";
   const detailMatch = path.match(/^\/history\/([^/]+)$/);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-paper lg:flex">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-20 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:font-semibold focus:text-primary"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:font-semibold focus:text-primary"
       >
         Skip to main content
       </a>
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-3 px-4 py-2">
-          <Link to="/" className="inline-flex min-h-11 items-center text-xl font-bold text-primary">
-            Parakhi
-          </Link>
-          <nav aria-label="Main" className="flex flex-wrap items-center gap-1">
-            {isHome || path === "/login" ? null : (
-              <Link
-                to="/"
-                className="inline-flex min-h-11 items-center rounded-lg px-3 text-base font-semibold text-ink-soft hover:bg-paper hover:text-ink"
-              >
-                Check
-              </Link>
-            )}
-            {!checking && user ? (
-              <>
-                <Link
-                  to="/history"
-                  className={`inline-flex min-h-11 items-center rounded-lg px-3 text-base font-semibold ${
-                    path.startsWith("/history") ? "text-primary" : "text-ink-soft hover:bg-paper hover:text-ink"
-                  }`}
-                >
-                  History
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void handleLogout()}
-                  className="inline-flex min-h-11 items-center rounded-lg px-3 text-base font-semibold text-ink-soft hover:bg-paper hover:text-ink"
-                >
-                  Sign out
-                </button>
-              </>
+
+      <Sidebar path={path} />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar user={user} checking={checking} onLogout={() => void handleLogout()} />
+
+        <main id="main" className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-28 pt-4 sm:px-6 sm:pt-5 lg:pb-10">
+          <AlreadyPaidStrip />
+
+          {isHome && (
+            <Home
+              tab={homeTabFor(path)}
+              onTabChange={(tab) => navigate(tabPath(tab))}
+              results={results}
+              onResult={handleResult}
+              onClear={handleClear}
+              user={user}
+            />
+          )}
+
+          {path === "/login" && <Login onSignedIn={(me) => setUser(me)} />}
+
+          {path === "/guide" && <Guide />}
+
+          {path === "/report" && <Report />}
+
+          {path === "/history" &&
+            (checking ? (
+              <p role="status" className="text-base text-ink-soft">
+                Checking your sign in…
+              </p>
+            ) : user ? (
+              <History />
             ) : (
-              <Link
-                to="/login"
-                className={`inline-flex min-h-11 items-center rounded-lg px-3 text-base font-semibold ${
-                  path === "/login" ? "text-primary" : "text-ink-soft hover:bg-paper hover:text-ink"
-                }`}
-              >
-                Sign in
-              </Link>
-            )}
-          </nav>
-        </div>
-      </header>
+              <section className="mx-auto max-w-lg rounded-xl border border-line bg-surface px-5 py-8 text-center">
+                <p className="text-lg font-semibold text-indigo">Sign in to see your checks.</p>
+                <p className="mt-1 text-base text-ink-soft">Your history is private to your account.</p>
+                <Link to="/login" className="btn-primary mt-4">
+                  Sign in
+                </Link>
+              </section>
+            ))}
 
-      <main id="main" className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
-        {isHome && (
-          <Home
-            tab={homeTabFor(path)}
-            onTabChange={(tab) => navigate(tabPath(tab))}
-            results={results}
-            onResult={handleResult}
-            user={user}
-          />
-        )}
+          {detailMatch &&
+            (checking ? (
+              <p role="status" className="text-base text-ink-soft">
+                Checking your sign in…
+              </p>
+            ) : user ? (
+              <ScanDetail id={detailMatch[1]} />
+            ) : (
+              <section className="mx-auto max-w-lg rounded-xl border border-line bg-surface px-5 py-8 text-center">
+                <p className="text-lg font-semibold text-indigo">Sign in to see this check.</p>
+                <Link to="/login" className="btn-primary mt-4">
+                  Sign in
+                </Link>
+              </section>
+            ))}
 
-        {path === "/login" && <Login onSignedIn={(me) => setUser(me)} />}
-
-        {path === "/history" &&
-          (checking ? (
-            <p role="status" className="text-base text-ink-soft">
-              Checking your sign in…
-            </p>
-          ) : user ? (
-            <History />
-          ) : (
-            <section className="mx-auto max-w-lg rounded-2xl border border-dashed border-line px-5 py-8 text-center">
-              <p className="text-lg font-semibold">Sign in to see your checks.</p>
-              <p className="mt-1 text-base text-ink-soft">Your history is private to your account.</p>
-              <Link to="/login" className="btn-primary mt-4">
-                Sign in
+          {!isHome && path !== "/login" && path !== "/history" && path !== "/guide" && path !== "/report" && !detailMatch && (
+            <section className="mx-auto max-w-lg rounded-xl border border-line bg-surface px-5 py-8 text-center">
+              <h1 className="text-xl font-bold text-indigo">This page does not exist.</h1>
+              <Link to="/" className="btn-primary mt-4">
+                Go to the checker
               </Link>
             </section>
-          ))}
+          )}
+        </main>
 
-        {detailMatch &&
-          (checking ? (
-            <p role="status" className="text-base text-ink-soft">
-              Checking your sign in…
-            </p>
-          ) : user ? (
-            <ScanDetail id={detailMatch[1]} />
-          ) : (
-            <section className="mx-auto max-w-lg rounded-2xl border border-dashed border-line px-5 py-8 text-center">
-              <p className="text-lg font-semibold">Sign in to see this check.</p>
-              <Link to="/login" className="btn-primary mt-4">
-                Sign in
-              </Link>
-            </section>
-          ))}
+        <footer className="mx-auto w-full max-w-[1280px] px-4 pb-24 sm:px-6 lg:pb-8">
+          <p className="border-t border-line pt-4 text-base text-ink-soft">
+            Parakhi shows risk signs, not a guarantee. Full messages and UPI IDs are not stored.
+          </p>
+        </footer>
+      </div>
 
-        {!isHome && path !== "/login" && path !== "/history" && !detailMatch && (
-          <section className="mx-auto max-w-lg rounded-2xl border border-dashed border-line px-5 py-8 text-center">
-            <h1 className="text-xl font-bold">This page does not exist.</h1>
-            <Link to="/" className="btn-primary mt-4">
-              Go to the checker
-            </Link>
-          </section>
-        )}
-      </main>
-
-      <footer className="mx-auto max-w-5xl px-4 pb-10 pt-4">
-        <p className="text-sm text-ink-soft">
-          Parakhi shows risk signs, not a guarantee. Messages and UPI IDs are not stored.
-        </p>
-      </footer>
+      <MobileNav path={path} />
     </div>
   );
 }

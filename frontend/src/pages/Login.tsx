@@ -1,3 +1,4 @@
+import { CircleCheck, LogIn } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../api/client";
 import type { User } from "../api/types";
@@ -44,7 +45,7 @@ export default function Login({ onSignedIn }: Props) {
     <section className="mx-auto max-w-lg">
       <BackButton fallback="/" />
       <div className="panel mt-2">
-        <div role="tablist" aria-label="Account" className="flex gap-1 rounded-xl bg-paper p-1">
+        <div role="tablist" aria-label="Account" className="grid grid-cols-2 border-b border-line">
           {(["login", "register"] as const).map((item) => (
             <button
               key={item}
@@ -66,8 +67,8 @@ export default function Login({ onSignedIn }: Props) {
                   setNotice(null);
                 }
               }}
-              className={`min-h-11 flex-1 rounded-lg px-3 py-2 text-base font-semibold ${
-                mode === item ? "bg-surface text-primary shadow-sm" : "text-ink-soft hover:text-ink"
+              className={`-mb-px min-h-11 border-b-[3px] px-3 py-2 text-base font-semibold ${
+                mode === item ? "border-primary text-primary" : "border-transparent text-ink-soft hover:text-ink"
               }`}
             >
               {item === "login" ? "Sign in" : "Create account"}
@@ -75,7 +76,7 @@ export default function Login({ onSignedIn }: Props) {
           ))}
         </div>
 
-        <h1 className="mt-4 text-2xl font-bold">
+        <h1 className="mt-5 text-[26px] font-bold leading-tight text-indigo">
           {mode === "login" ? "Sign in to see your history" : "Create an account"}
         </h1>
         <p className="mt-1 text-base text-ink-soft">
@@ -120,11 +121,13 @@ export default function Login({ onSignedIn }: Props) {
             </p>
           )}
           {notice && (
-            <p role="status" className="rounded-xl border border-calm-line bg-calm-bg px-4 py-3 text-base text-calm">
+            <p role="status" className="flex gap-2 rounded-xl border border-safe-line bg-safe-bg px-4 py-3 text-base text-safe">
+              <CircleCheck aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
               {notice}
             </p>
           )}
           <button type="submit" className="btn-primary w-full" disabled={loading}>
+            <LogIn aria-hidden="true" className="h-5 w-5" />
             {loading ? "Please wait…" : mode === "login" ? "Sign in" : "Create account and sign in"}
           </button>
         </form>

@@ -1,10 +1,13 @@
 import jsQR from "jsqr";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Camera, ClipboardPaste, ImageUp, QrCode, Square, TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { api, ApiError } from "../api/client";
 import type { ScanResult } from "../api/types";
 
 interface Props {
   onResult: (result: ScanResult, input: string) => void;
+  initialValue?: string;
+  onCheckingChange?: (checking: boolean, input: string) => void;
 }
 
 function decodeImage(file: File): Promise<string> {
@@ -38,12 +41,13 @@ function decodeImage(file: File): Promise<string> {
   });
 }
 
-export default function QrScanner({ onResult }: Props) {
-  const [payload, setPayload] = useState("");
+export default function QrScanner({ onResult, initialValue = "", onCheckingChange }: Props) {
+  const [payload, setPayload] = useState(initialValue);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [decodedFromImage, setDecodedFromImage] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -62,6 +66,7 @@ export default function QrScanner({ onResult }: Props) {
       return;
     }
     setLoading(true);
+    onCheckingChange?.(true, value);
     try {
       const result = await api.scanUpi(value);
       onResult(result, value);
@@ -69,6 +74,7 @@ export default function QrScanner({ onResult }: Props) {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
+      onCheckingChange?.(false, value);
     }
   }
   scanRef.current = scan;
@@ -153,8 +159,7 @@ export default function QrScanner({ onResult }: Props) {
     }
   }
 
-  async function onFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+  async function handleFile(file: File | undefined) {
     if (!file) return;
     setError(null);
     try {
@@ -173,65 +178,117 @@ export default function QrScanner({ onResult }: Props) {
     }
   }
 
+  function onFile(event: ChangeEvent<HTMLInputElement>) {
+    void handleFile(event.target.files?.[0]);
+  }
+
+  function onDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setDragging(false);
+    void handleFile(event.dataTransfer.files?.[0]);
+  }
+
+  async function pasteFromClipboard() {
+    setError(null);
+    try {
+      const value = await navigator.clipboard.readText();
+      if (!value.trim()) {
+        setError("The clipboard is empty. Copy the UPI link first.");
+        return;
+      }
+      setPayload(value.trim());
+      setDecodedFromImage(false);
+    } catch {
+      setError("Could not read the clipboard. Select the box and paste with Ctrl+V.");
+    }
+  }
+
   return (
     <div className="space-y-5">
-      <div>
-        <p className="label">Scan a QR code with your camera</p>
-        {cameraOn ? (
-          <div className="space-y-3">
-            <video
-              ref={videoRef}
-              className="aspect-video w-full rounded-xl border border-line bg-ink object-cover"
-              playsInline
-              muted
-              aria-label="Camera preview. Point the camera at a UPI QR code."
-            />
-            <button type="button" className="btn-secondary" onClick={stopCamera}>
-              Stop camera
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+        <div>
+          <h3 className="label">Scan with camera</h3>
+          {cameraOn ? (
+            <div className="space-y-2">
+              <video
+                ref={videoRef}
+                className="aspect-video w-full rounded-xl border border-line bg-ink object-cover"
+                playsInline
+                muted
+                aria-label="Camera preview. Point the camera at a UPI QR code."
+              />
+              <button type="button" className="btn-secondary w-full" onClick={stopCamera}>
+                <Square aria-hidden="true" className="h-4 w-4" />
+                Stop camera
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn-secondary w-full" onClick={() => void startCamera()}>
+              <Camera aria-hidden="true" className="h-5 w-5" />
+              Scan with camera
             </button>
-          </div>
-        ) : (
-          <button type="button" className="btn-secondary" onClick={() => void startCamera()}>
-            Scan with camera
-          </button>
-        )}
-        <p className="hint mt-1.5">
-          The camera and the QR image stay on your device. Only the decoded UPI link is sent for checking.
-        </p>
+          )}
+          <p className="hint mt-1.5">The camera stays on your device. Only the decoded UPI link is sent.</p>
+        </div>
+
+        <div>
+          <h3 className="label">Upload a QR image</h3>
+          <label
+            htmlFor="qr-file"
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+            className={`flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-3 py-4 text-center hover:bg-paper has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
+              dragging ? "border-primary bg-paper" : "border-field-line bg-surface"
+            }`}
+          >
+            <ImageUp aria-hidden="true" className="h-6 w-6 text-indigo" />
+            <span className="text-base font-semibold text-indigo">Drop a QR image here</span>
+            <span className="text-base text-ink-soft">or choose a file from your device</span>
+            <input
+              id="qr-file"
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              aria-describedby="qr-file-hint"
+              onChange={onFile}
+            />
+          </label>
+          <p id="qr-file-hint" className="hint mt-1.5">
+            The image stays in your browser. It is not uploaded.
+          </p>
+        </div>
       </div>
 
-      <div>
-        <label className="label" htmlFor="qr-file">
-          Or upload a QR code image
-        </label>
-        <input
-          id="qr-file"
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          className="block min-h-12 w-full cursor-pointer rounded-xl border border-dashed border-field-line bg-surface px-4 py-2.5 text-base file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-semibold file:text-white"
-          onChange={onFile}
-        />
-      </div>
-
-      <div className="flex items-center gap-3 text-sm text-ink-soft">
+      <div className="flex items-center gap-3 text-base text-ink-soft">
         <span className="h-px flex-1 bg-line" />
         or paste a UPI link
         <span className="h-px flex-1 bg-line" />
       </div>
 
       <form
-        className="space-y-4"
+        className="space-y-5"
         noValidate
-        onSubmit={(event) => {
+        aria-busy={loading}
+        onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void scan(payload);
         }}
       >
         <div>
-          <label className="label" htmlFor="upi-text">
-            UPI payment link
-          </label>
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <label className="label mb-1.5" htmlFor="upi-text">
+              UPI payment link
+            </label>
+            <button type="button" className="btn-secondary mb-1 px-3 py-1.5" onClick={() => void pasteFromClipboard()}>
+              <ClipboardPaste aria-hidden="true" className="h-5 w-5" />
+              Paste
+            </button>
+          </div>
           <textarea
             id="upi-text"
             className="field min-h-28 resize-y text-base"
@@ -246,21 +303,25 @@ export default function QrScanner({ onResult }: Props) {
           />
         </div>
         {decodedFromImage && (
-          <p role="status" className="rounded-xl border border-calm-line bg-calm-bg px-4 py-2 text-base text-calm">
+          <p role="status" className="rounded-xl border border-safe-line bg-safe-bg px-4 py-2 text-base text-safe">
             QR code read on your device. You can edit the link before you check it.
           </p>
         )}
         {error && (
-          <div role="alert" className="rounded-xl border border-risk-line bg-risk-bg px-4 py-3 text-base text-risk">
-            <p>{error}</p>
-            {payload.trim() && (
-              <button type="button" className="btn-quiet mt-1 px-0 text-risk underline" onClick={() => void scan(payload)}>
-                Try again
-              </button>
-            )}
+          <div role="alert" className="flex gap-2 rounded-xl border border-risk-line bg-risk-bg px-4 py-3 text-base text-risk">
+            <TriangleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+            <div>
+              <p>{error}</p>
+              {payload.trim() && (
+                <button type="button" className="btn-quiet mt-1 px-0 text-risk underline" onClick={() => void scan(payload)}>
+                  Try again
+                </button>
+              )}
+            </div>
           </div>
         )}
         <button type="submit" className="btn-primary w-full sm:w-auto" disabled={loading}>
+          <QrCode aria-hidden="true" className="h-5 w-5" />
           {loading ? "Checking…" : "Check UPI payment"}
         </button>
       </form>

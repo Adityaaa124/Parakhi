@@ -1,17 +1,35 @@
+import {
+  ChevronDown,
+  CircleCheck,
+  ExternalLink,
+  OctagonX,
+  PhoneCall,
+  QrCode,
+  TriangleAlert,
+} from "lucide-react";
 import type { Payee, ScanResult, Verdict } from "../api/types";
 
-const VERDICT_META: Record<Verdict, { label: string; lead: string }> = {
+const VERDICT_META: Record<
+  Verdict,
+  { label: string; lead: string; Icon: typeof OctagonX; badgeClass: string }
+> = {
   high_risk: {
     label: "High risk",
     lead: "This shows strong signs of a scam.",
+    Icon: OctagonX,
+    badgeClass: "bg-risk text-white",
   },
   suspicious: {
     label: "Be careful",
     lead: "This has some warning signs.",
+    Icon: TriangleAlert,
+    badgeClass: "bg-warn text-white",
   },
   no_strong_signs: {
     label: "No strong signs",
     lead: "Our checks found no strong warning signs.",
+    Icon: CircleCheck,
+    badgeClass: "bg-safe text-white",
   },
 };
 
@@ -41,26 +59,20 @@ const TWO_PART_SUFFIXES = new Set(["co", "bank", "org", "net", "gov", "ac", "edu
 export function highlightAddress(input: string, codes: Set<string>): AddressPart[] {
   const trimmed = input.trim();
   if (!trimmed) return [];
-  const match = trimmed.match(/^([a-z][a-z0-9+.-]*:\/\/)?([^/?#]*)([^?#]*)(\?[^#]*)?(#.*)?$/i);
+  const match = trimmed.match(/^([a-z][a-z0-9+.-]*:\/\/)?([^/?#]*)/i);
   if (!match) return [{ text: trimmed, suspect: false }];
 
   const scheme = match[1] ?? "";
   const authority = match[2] ?? "";
-  const path = match[3] ?? "";
-  const query = match[4] ?? "";
-
   const ranges: [number, number][] = [];
   const authStart = scheme.length;
-  const authEnd = authStart + authority.length;
-  const pathStart = authEnd;
-  const queryStart = pathStart + path.length;
-  const hashStart = queryStart + query.length;
 
   const at = authority.lastIndexOf("@");
   const userInfoLength = at >= 0 ? at + 1 : 0;
   if (codes.has("HIDDEN_ADDRESS") && at >= 0) {
     ranges.push([authStart, authStart + userInfoLength]);
   }
+
   const hostPort = authority.slice(userInfoLength);
   const host = hostPort.split(":")[0];
   const hostStart = authStart + userInfoLength;
@@ -96,12 +108,6 @@ export function highlightAddress(input: string, codes: Set<string>): AddressPart
     if (codes.has("SHORTENER")) {
       ranges.push([hostStart, hostEnd]);
     }
-  }
-  if (codes.has("NO_HTTPS") && scheme) {
-    ranges.push([0, scheme.length]);
-  }
-  if ((codes.has("URGENT_PATH") || codes.has("LONG_URL")) && hashStart > pathStart) {
-    ranges.push([pathStart, hashStart]);
   }
 
   if (ranges.length === 0) return [{ text: trimmed, suspect: false }];
@@ -140,31 +146,36 @@ function formatAmount(payee: Payee): string {
 
 function PayeeBlock({ payee }: { payee: Payee }) {
   return (
-    <div className="surface-paper mt-5 rounded-xl border border-white/70 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm text-ink-soft">Money goes to</p>
-          <p className="mt-0.5 break-all text-lg font-semibold">{payee.id}</p>
-          <p className="mt-1 text-base">
-            {payee.name_in_qr ? (
-              <>
-                Name in QR: <span className="font-semibold">{payee.name_in_qr}</span>
-              </>
-            ) : (
-              "No name in the QR."
-            )}
+    <div className="border-b border-line pb-5">
+      <div className="flex items-start gap-3">
+        <QrCode aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-indigo" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <div className="min-w-0">
+              <p className="text-base text-ink-soft">Money goes to</p>
+              <p className="break-all text-xl font-bold text-indigo">{payee.id}</p>
+              <p className="mt-1 text-base">
+                {payee.name_in_qr ? (
+                  <>
+                    Name in QR: <span className="font-semibold">{payee.name_in_qr}</span>
+                  </>
+                ) : (
+                  "No name in the QR."
+                )}
+              </p>
+              {payee.note && <p className="text-base">Note in QR: {payee.note}</p>}
+            </div>
+            <div className="shrink-0">
+              <p className="text-base text-ink-soft">Amount</p>
+              <p className="text-2xl font-bold text-indigo">{formatAmount(payee)}</p>
+            </div>
+          </div>
+          <p className="mt-3 text-base leading-snug text-ink-soft">
+            The name in the QR is typed by whoever made it. Check the name your UPI app shows before you pay. Paying
+            sends money out of your account. A UPI PIN is never needed to receive money.
           </p>
-          {payee.note && <p className="text-base">Note in QR: {payee.note}</p>}
-        </div>
-        <div className="shrink-0">
-          <p className="text-sm text-ink-soft">Amount</p>
-          <p className="mt-0.5 text-2xl font-semibold">{formatAmount(payee)}</p>
         </div>
       </div>
-      <p className="mt-3 text-sm text-ink-soft">
-        The name in the QR is typed by whoever made it. Check the name your UPI app shows before you pay. Paying sends
-        money out of your account. A UPI PIN is never needed to receive money.
-      </p>
     </div>
   );
 }
@@ -173,8 +184,8 @@ function AddressBlock({ input, codes }: { input: string; codes: Set<string> }) {
   const parts = highlightAddress(input, codes);
   const hasMark = parts.some((part) => part.suspect);
   return (
-    <div className="surface-paper mt-5 rounded-xl border border-white/70 p-4">
-      <p className="text-sm text-ink-soft">Checked address</p>
+    <div className="border-b border-line pb-5">
+      <p className="text-base text-ink-soft">Checked link</p>
       <p className="mt-1 break-all text-base leading-relaxed">
         {parts.map((part, index) =>
           part.suspect ? (
@@ -186,90 +197,119 @@ function AddressBlock({ input, codes }: { input: string; codes: Set<string> }) {
           ),
         )}
       </p>
-      {hasMark && <p className="mt-2 text-sm text-ink-soft">The highlighted part is what raises a warning.</p>}
+      {hasMark && <p className="mt-1.5 text-base text-ink-soft">The highlighted part of the domain raises a warning.</p>}
     </div>
   );
 }
 
-export default function RiskResult({ result, input }: { result: ScanResult; input?: string }) {
+export default function RiskResult({
+  result,
+  input,
+  sample = false,
+}: {
+  result: ScanResult;
+  input?: string;
+  sample?: boolean;
+}) {
   const meta = VERDICT_META[result.verdict];
+  const { Icon } = meta;
   const riskSignals = result.signals.filter((signal) => signal.points > 0);
   const codes = new Set(result.signals.map((signal) => signal.code));
   const showAddress = result.kind === "url" && Boolean(input);
 
   return (
     <section
-      className={`result-${result.verdict} rounded-2xl border p-5 sm:p-6`}
+      className={`result-panel result-${result.verdict} animate-result`}
       aria-labelledby="result-verdict"
     >
-      <h2 id="result-verdict" className="verdict-title text-3xl font-bold leading-tight sm:text-4xl">
-        {meta.label}
-      </h2>
-      <p className="verdict-lead mt-1 text-lg font-medium">{meta.lead}</p>
-
-      {result.payee && <PayeeBlock payee={result.payee} />}
-      {showAddress && input && <AddressBlock input={input} codes={codes} />}
-
-      <div className="mt-6">
-        <h3 className="text-lg font-semibold">What to do now</h3>
-        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-base">
-          {ACTIONS[result.verdict].map((action) => (
-            <li key={action}>{action}</li>
-          ))}
-        </ul>
-        {result.verdict === "high_risk" && (
-          <div className="mt-4 flex flex-wrap gap-3">
-            <a href="tel:1930" className="btn-emergency">
-              Call 1930
-            </a>
-            <a
-              href="https://cybercrime.gov.in"
-              target="_blank"
-              rel="noreferrer noopener"
-              className="btn-secondary"
-            >
-              Report on cybercrime.gov.in
-            </a>
-          </div>
-        )}
-      </div>
-
-      <div className="mt-6">
-        <h3 className="text-lg font-semibold">Reasons</h3>
-        {riskSignals.length > 0 ? (
-          <ul className="mt-2 space-y-3">
-            {riskSignals.map((signal, index) => (
-              <li key={`${signal.code}-${index}`} className="surface-paper rounded-xl border border-white/70 px-4 py-3">
-                <p className="text-sm text-ink-soft">{signal.category}</p>
-                <p className="text-base">{signal.message}</p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-2 text-base">No warning signs were found in the checks we run.</p>
-        )}
-      </div>
-
-      <details className="surface-paper mt-5 rounded-xl border border-white/70 px-4 py-3">
-        <summary className="min-h-11 cursor-pointer list-none py-2 text-base font-semibold text-primary">
-          Show details
-        </summary>
-        <div className="pt-2 text-sm">
-          <p className="text-base">
-            Score: <strong>{result.score} out of 100</strong>
-          </p>
-          <ul className="mt-3 space-y-3">
-            {result.signals.map((signal, index) => (
-              <li key={`${signal.code}-detail-${index}`}>
-                <p className="font-semibold">
-                  {signal.category} · {signal.code} · {signal.points} points
-                </p>
-                <p className="text-ink-soft">{signal.explanation}</p>
-              </li>
-            ))}
-          </ul>
+      <div className="result-head">
+        <div className="flex items-start justify-between gap-3">
+          <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${meta.badgeClass}`}>
+            <Icon className="h-7 w-7" />
+          </span>
+          {sample && (
+            <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-[13px] font-semibold text-ink-soft">
+              Sample result
+            </span>
+          )}
         </div>
-      </details>
+        <h2 id="result-verdict" className="verdict-title mt-3 text-[32px] font-bold leading-tight sm:text-[36px]">
+          {meta.label}
+        </h2>
+        <p className="verdict-lead mt-0.5 text-lg font-medium">{meta.lead}</p>
+      </div>
+
+      <div className="space-y-5 p-5 sm:p-6">
+        {result.payee && <PayeeBlock payee={result.payee} />}
+        {showAddress && input && <AddressBlock input={input} codes={codes} />}
+
+        <div>
+          <h3 className="text-lg font-bold text-indigo">What to do now</h3>
+          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-base">
+            {ACTIONS[result.verdict].map((action) => (
+              <li key={action}>{action}</li>
+            ))}
+          </ul>
+          {result.verdict === "high_risk" && (
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a href="tel:1930" className="btn-emergency">
+                <PhoneCall aria-hidden="true" className="h-5 w-5" />
+                Call 1930
+              </a>
+              <a
+                href="https://cybercrime.gov.in"
+                target="_blank"
+                rel="noreferrer noopener"
+                className="btn-secondary"
+              >
+                <ExternalLink aria-hidden="true" className="h-5 w-5" />
+                Report on cybercrime.gov.in
+              </a>
+            </div>
+          )}
+        </div>
+
+        <details className="group border-t border-line pt-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-base font-semibold text-primary">
+            <span>Reasons ({riskSignals.length})</span>
+            <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+          {riskSignals.length > 0 ? (
+            <ul className="divide-y divide-line">
+              {riskSignals.map((signal, index) => (
+                <li key={`${signal.code}-${index}`} className="py-3">
+                  <p className="text-base text-ink-soft">{signal.category}</p>
+                  <p className="text-base">{signal.message}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="py-2 text-base">No warning signs were found in the checks we run.</p>
+          )}
+
+          <details className="group mt-2 border-t border-line pt-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-base font-semibold text-primary">
+              <span>Show details</span>
+              <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="pb-2 text-base">
+              <p>
+                Score: <strong>{result.score} out of 100</strong>
+              </p>
+              <ul className="mt-3 space-y-3">
+                {result.signals.map((signal, index) => (
+                  <li key={`${signal.code}-detail-${index}`}>
+                    <p className="font-semibold">
+                      {signal.category} · {signal.code} · {signal.points} points
+                    </p>
+                    <p className="text-ink-soft">{signal.explanation}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        </details>
+      </div>
     </section>
   );
 }

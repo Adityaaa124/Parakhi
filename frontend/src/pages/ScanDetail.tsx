@@ -58,7 +58,7 @@ export default function ScanDetail({ id }: { id: string }) {
 
       {!loading && detail && (
         <>
-          <h1 className="mt-3 text-2xl font-bold sm:text-3xl">Saved check</h1>
+          <h1 className="mt-3 text-[26px] font-bold leading-tight text-indigo sm:text-[30px]">Saved check</h1>
           <p className="mt-1 break-all text-base text-ink-soft">
             {KIND_TEXT[detail.kind] ?? detail.kind} · {detail.subject} · {new Date(detail.created_at).toLocaleString()}
           </p>

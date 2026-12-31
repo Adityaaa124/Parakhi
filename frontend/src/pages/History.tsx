@@ -1,3 +1,4 @@
+import { MessageSquareText, QrCode, ShieldAlert, ShieldCheck, TriangleAlert, Link2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { HistoryPage } from "../api/types";
@@ -5,17 +6,17 @@ import BackButton from "../components/BackButton";
 import FeedbackActions from "../components/FeedbackActions";
 import { Link } from "../router";
 
-const VERDICT_TEXT: Record<string, string> = {
-  high_risk: "High risk",
-  suspicious: "Be careful",
-  no_strong_signs: "No strong signs",
-};
+const VERDICT_META = {
+  high_risk: { text: "High risk", icon: ShieldAlert, className: "text-risk" },
+  suspicious: { text: "Be careful", icon: TriangleAlert, className: "text-warn" },
+  no_strong_signs: { text: "No strong signs", icon: ShieldCheck, className: "text-safe" },
+} as const;
 
-const KIND_TEXT: Record<string, string> = {
-  url: "Link",
-  upi: "UPI payment",
-  message: "Message",
-};
+const KIND_META = {
+  url: { text: "Link", icon: Link2 },
+  upi: { text: "QR / UPI", icon: QrCode },
+  message: { text: "Message", icon: MessageSquareText },
+} as const;
 
 export default function History() {
   const [data, setData] = useState<HistoryPage | null>(null);
@@ -52,7 +53,7 @@ export default function History() {
     <section className="mx-auto max-w-3xl">
       <BackButton fallback="/" />
       <div className="mt-2">
-        <h1 className="text-2xl font-bold sm:text-3xl">Your checks</h1>
+        <h1 className="text-[26px] font-bold leading-tight text-indigo sm:text-[30px]">Your checks</h1>
         <p className="mt-1 text-base text-ink-soft">
           Only you can see these results. We store a short label and the site name, not the full message or UPI ID.
         </p>
@@ -84,31 +85,41 @@ export default function History() {
       )}
 
       {!loading && data && data.items.length > 0 && (
-        <ul className="mt-4 divide-y divide-line rounded-2xl border border-line bg-surface px-4 sm:px-5">
-          {data.items.map((scan) => (
-            <li key={scan.id} className="py-4">
-              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-                <div className="min-w-0">
-                  <Link
-                    to={`/history/${scan.id}`}
-                    className="inline-flex min-h-11 items-center break-all text-lg font-semibold text-primary underline decoration-1 underline-offset-2"
-                  >
-                    {scan.subject}
-                  </Link>
-                  <p className="text-sm text-ink-soft">
-                    {KIND_TEXT[scan.kind] ?? scan.kind} · {new Date(scan.created_at).toLocaleString()}
+        <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface px-4 sm:px-5">
+          {data.items.map((scan) => {
+            const verdict = VERDICT_META[scan.verdict as keyof typeof VERDICT_META] ?? VERDICT_META.suspicious;
+            const kind = KIND_META[scan.kind as keyof typeof KIND_META] ?? KIND_META.url;
+            const VerdictIcon = verdict.icon;
+            const KindIcon = kind.icon;
+            return (
+              <li key={scan.id} className="py-4">
+                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                  <div className="min-w-0">
+                    <Link
+                      to={`/history/${scan.id}`}
+                      className="inline-flex min-h-11 items-center break-all text-lg font-semibold text-primary underline decoration-1 underline-offset-2"
+                    >
+                      {scan.subject}
+                    </Link>
+                    <p className="flex items-center gap-1.5 text-base text-ink-soft">
+                      <KindIcon aria-hidden="true" className="h-4 w-4" />
+                      {kind.text} · {new Date(scan.created_at).toLocaleString()}
+                    </p>
+                  </div>
+                  <p className={`inline-flex items-center gap-1.5 text-base font-semibold ${verdict.className}`}>
+                    <VerdictIcon aria-hidden="true" className="h-5 w-5" />
+                    {verdict.text}
                   </p>
                 </div>
-                <p className="text-base font-semibold">{VERDICT_TEXT[scan.verdict] ?? scan.verdict}</p>
-              </div>
-              <FeedbackActions scanId={scan.id} onDeleted={handleDeleted} />
-            </li>
-          ))}
+                <FeedbackActions scanId={scan.id} onDeleted={handleDeleted} />
+              </li>
+            );
+          })}
         </ul>
       )}
 
       {data && data.total > limit && (
-        <div className="mt-4 flex items-center justify-between gap-3 text-sm">
+        <div className="mt-4 flex items-center justify-between gap-3 text-base">
           <button type="button" className="btn-secondary" disabled={page <= 1 || loading} onClick={() => void load(page - 1)}>
             Previous
           </button>

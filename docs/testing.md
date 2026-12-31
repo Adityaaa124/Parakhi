@@ -29,7 +29,7 @@ Latest run on 31 December 2026:
 | `ruff check .` | clean |
 | `bandit -q -r app` | 0 issues |
 | `pip-audit` | no known vulnerabilities |
-| `npm test` | 14 passed |
+| `npm test` | 16 passed |
 | `npm run build` | passed (Mukta fonts bundled) |
 | `node --check extension/popup.js extension/background.js` | passed |
 | `npm audit --omit=dev` | 0 vulnerabilities (dev-only tooling advisories remain in vitest/vite chain) |
@@ -49,21 +49,29 @@ The PostgreSQL path is not tested locally because Docker Desktop is not running.
 | Security | `tests/security/test_security.py` | private IP refusal, redirect to private stopped, origin check, headers, HTML returned as JSON |
 | Phase A fixes | `tests/unit/test_phase_a.py` | clause-level OTP negation, whole-word keywords, pinned-IP fetch with Host and SNI, guarded TLS with real hostname, blocklist and network checks on message links |
 
-Frontend: `tests/RiskResult.test.tsx` checks verdict order, address highlight, UPI payee block, Show details and that a low score is not called safe; `tests/UrlForm.test.tsx` checks readable errors with retry and the result callback; `tests/FeedbackActions.test.tsx` checks delete confirmation and feedback confirmation; `tests/Home.test.tsx` checks tab semantics.
+Frontend: `tests/RiskResult.test.tsx` checks verdict order, domain highlight, UPI payee block, Show details and that a low score is not called safe; `tests/UrlForm.test.tsx` checks readable errors with retry and the result callback; `tests/FeedbackActions.test.tsx` checks delete confirmation and feedback confirmation; `tests/Home.test.tsx` checks tab semantics; `tests/Examples.test.tsx` checks that all three sample verdicts exist and are labelled; `tests/CheckingProgress.test.tsx` checks the check-step list.
 
-## UI verification (31 December 2026)
+## UI verification
 
-Checked in the local browser against a local SQLite backend:
+### Home redesign (31 December 2026)
 
-- Mobile 360px: home empty state, link result, UPI result, history empty state and saved check detail. No horizontal overflow (scroll width 360px).
-- Desktop 1280px: two-column form and result layout.
-- Real routes `/`, `/qr`, `/message`, `/login`, `/history`, `/history/:id`; browser back and forward keep each tab's last result.
-- Signed-in flow: register, link scan saved, history, open saved check, feedback confirmation, delete confirmation.
-- Genuine OTP message "Your OTP is 4821, do not share it with anyone." gives "No strong signs" and no OTP request warning.
+Design plan and wireframe: `docs/design-plan.md`.
 
-Screenshots in `docs/screenshots/`: `mobile-empty.png`, `mobile-result-url.png`, `mobile-result-upi.png`, `mobile-history-empty.png`, `mobile-scan-detail.png`, `desktop-result-url.png`, `extension-popup.png`.
+Checked in the local browser at 1280px and 360px:
 
-Not verified by a person: real camera permission flow (no camera in the test browser), real Chrome extension load and a screen reader pass. The extension popup screenshot used a mocked API response to check the visual layout.
+- Desktop shell: indigo sidebar (New check, History, Scam guide, Report fraud), slim top bar with Sign in / Sign out, max-width 1280px 12-column grid, checker beside result, recent checks beside common scams.
+- Mobile shell: sidebar hidden, bottom navigation shows all four labels without clipping, tabs stay on one line and are 48px tall. No horizontal overflow (`scrollWidth` equals the viewport content width).
+- Empty state: labelled "Try an example" sample data. All three sample buttons show a "Sample result" label and produce High risk, Be careful and No strong signs.
+- Result order: verdict with icon and text, What to do now, expandable Reasons, nested Show details. Link highlight marks only the suspicious part of the domain (`examplebank-kyc`). UPI shows payee and amount.
+- Loading: with the network delayed in the browser, the result column showed the real message check steps advancing instead of a spinner.
+- Error: with the backend database not ready, the form showed "Something went wrong. Please try again." with Try again.
+- Real scan: a message with a bad KYC link returned High risk from the local API, with no sample label.
+- Signed in: after register, login and a saved URL scan, Recent checks showed a table with Type, Item, Verdict and Time (Link, examplebank-kyc.example, High risk, 8:14 PM).
+- Genuine OTP message check and history/detail flows worked earlier in the same local setup.
+
+Screenshots: `v2-home-desktop-empty.png`, `v2-home-high-risk-desktop.png`, `v2-home-caution-desktop.png`, `v2-home-no-strong-signs-desktop.png`, `v2-home-checking-progress.png`, `v2-home-error-state.png`, `v2-home-signed-in-desktop.png`. Earlier screenshots: `mobile-empty.png`, `mobile-result-url.png`, `mobile-result-upi.png`, `mobile-history-empty.png`, `mobile-scan-detail.png`, `desktop-result-url.png`, `extension-popup.png`.
+
+Not verified by a person: real camera permission flow (no camera in the test browser), screen reader pass, real Chrome extension load. The extension popup still uses the earlier palette; it was not part of this home redesign. Mobile layout was checked with browser measurements at 360px: no horizontal overflow, tabs 48px tall on one line, bottom nav links 86px wide without overflow.
 
 ## Model evaluation
 
