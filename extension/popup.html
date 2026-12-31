@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>ScamShield India</title>
+    <style>
+      body { font-family: "Segoe UI", system-ui, sans-serif; width: 320px; margin: 0; padding: 14px; color: #10233f; }
+      h1 { font-size: 16px; margin: 0 0 4px; }
+      p { margin: 4px 0; font-size: 13px; color: #445873; }
+      button { width: 100%; margin-top: 10px; padding: 10px; border: 0; border-radius: 10px; background: #0d6e6e; color: #fff; font-weight: 600; cursor: pointer; }
+      button:disabled { opacity: 0.6; cursor: default; }
+      .verdict { margin-top: 12px; padding: 10px; border-radius: 10px; font-weight: 700; }
+      .high_risk { background: #fee2e2; color: #991b1b; }
+      .suspicious { background: #fef3c7; color: #92400e; }
+      .no_strong_signs { background: #ccfbf1; color: #134e4a; }
+      ul { padding-left: 18px; margin: 8px 0 0; font-size: 12px; }
+      .subject { word-break: break-all; }
+    </style>
+  </head>
+  <body>
+    <h1>ScamShield India</h1>
+    <p>Check the link open in this tab. The extension checks links only when you ask.</p>
+    <p class="subject" id="subject">Reading current tab…</p>
+    <button id="check" type="button" disabled>Check this link</button>
+    <div id="output"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>

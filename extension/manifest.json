@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "ScamShield India",
+  "version": "0.1.0",
+  "description": "Check the current tab or a link for scam signs.",
+  "permissions": ["activeTab", "contextMenus", "storage"],
+  "host_permissions": ["https://REPLACE-WITH-YOUR-RENDER-API.onrender.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "ScamShield India",
+    "default_popup": "popup.html"
+  }
+}
