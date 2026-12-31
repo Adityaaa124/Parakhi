@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     session_days: int = 7
     enable_network_checks: bool = False
+    trust_proxy_headers: bool = False
     urlhaus_auth_key: str = ""
 
     model_config = SettingsConfigDict(

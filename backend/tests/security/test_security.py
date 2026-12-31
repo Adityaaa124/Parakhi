@@ -134,6 +134,47 @@ def test_html_in_message_is_returned_as_plain_text(client):
     assert response.headers["content-type"].startswith("application/json")
 
 
+def test_rate_limit_key_uses_socket_ip_by_default(monkeypatch):
+    from starlette.requests import Request
+
+    from app.core.config import get_settings
+    from app.core.rate_limit import client_ip
+
+    monkeypatch.setattr(get_settings(), "trust_proxy_headers", False)
+    scope = {
+        "type": "http",
+        "client": ("203.0.113.9", 1234),
+        "headers": [(b"x-forwarded-for", b"198.51.100.1")],
+    }
+    assert client_ip(Request(scope)) == "203.0.113.9"
+
+
+def test_rate_limit_key_uses_forwarded_ip_behind_trusted_proxy(monkeypatch):
+    from starlette.requests import Request
+
+    from app.core.config import get_settings
+    from app.core.rate_limit import client_ip
+
+    monkeypatch.setattr(get_settings(), "trust_proxy_headers", True)
+    scope = {
+        "type": "http",
+        "client": ("10.0.0.1", 1234),
+        "headers": [(b"x-forwarded-for", b"198.51.100.7, 10.0.0.1")],
+    }
+    assert client_ip(Request(scope)) == "10.0.0.1"
+
+
+def test_rate_limit_key_falls_back_when_header_missing(monkeypatch):
+    from starlette.requests import Request
+
+    from app.core.config import get_settings
+    from app.core.rate_limit import client_ip
+
+    monkeypatch.setattr(get_settings(), "trust_proxy_headers", True)
+    scope = {"type": "http", "client": ("203.0.113.9", 1234), "headers": []}
+    assert client_ip(Request(scope)) == "203.0.113.9"
+
+
 def test_raw_message_is_not_logged(client, caplog):
     client.post("/api/v1/scan/message", json={"text": "my secret message 987654"})
     for record in caplog.records:

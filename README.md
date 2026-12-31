@@ -99,6 +99,7 @@ npm run build
 1. **Database:** create a Neon PostgreSQL database. Change the URL prefix to `postgresql+psycopg://` and keep `?sslmode=require`.
 2. **API:** on Render, create a Docker web service with root `backend/`, health check `/api/v1/health`, and set `APP_ENV=production`, `DATABASE_URL`, `ALLOWED_ORIGINS`, `COOKIE_SECURE=true`. The container runs migrations and brand seeding before start.
 3. **Frontend:** on Vercel, root `frontend/`, build `npm run build`, output `dist`. Edit `frontend/vercel.json` to point `/api/:path*` at your Render URL.
+   On Render behind the proxy, set `TRUST_PROXY_HEADERS=true` so rate limits use the forwarded client IP.
 4. **Feeds:** run `scripts/import_feeds.py` on a schedule (GitHub Actions) with the database URL as a secret.
 
 ## Limitations
