@@ -28,6 +28,7 @@ Tests use an in-memory SQLite database (set in `tests/conftest.py`) and never ca
 | API | `tests/integration/test_scan_api.py` | scan endpoints, 422 shape, oversized input, saved scans, redacted history, delete, feedback |
 | Auth | `tests/integration/test_auth.py` | cookie flags, generic errors, logout, user B gets 404, cascade delete, expired session, Argon2id hash |
 | Security | `tests/security/test_security.py` | private IP refusal, redirect to private stopped, origin check, headers, HTML returned as JSON |
+| Phase A fixes | `tests/unit/test_phase_a.py` | clause-level OTP negation, whole-word keywords, pinned-IP fetch with Host and SNI, guarded TLS with real hostname, blocklist and network checks on message links |
 
 Frontend: `tests/RiskResult.test.tsx` checks that verdict text, score and reasons show, and `tests/UrlForm.test.tsx` checks readable API errors with retry.
 

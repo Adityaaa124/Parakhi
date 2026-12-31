@@ -14,6 +14,10 @@ _LURE_WORDS = (
 _AMOUNT_WARN = 2000
 
 
+def _has_word(text: str, word: str) -> bool:
+    return re.search(rf"(?<![a-z0-9]){re.escape(word)}(?![a-z0-9])", text) is not None
+
+
 def check_upi(raw: str, ctx: BrandContext) -> tuple[list[Signal], dict]:
     """Parse a upi://pay string and return (signals, payee). Raises ValueError on bad input."""
     text = (raw or "").strip()
@@ -68,7 +72,7 @@ def check_upi(raw: str, ctx: BrandContext) -> tuple[list[Signal], dict]:
             if len(first_word) >= 4 and first_word not in _GENERIC_TOKENS and first_word in name_tokens:
                 mentioned_brand = brand
                 break
-    if mentioned_brand is None and any(word in name_lower for word in _LURE_WORDS):
+    if mentioned_brand is None and any(_has_word(name_lower, word) for word in _LURE_WORDS):
         signals.append(
             Signal("LURE_IN_PAYEE_NAME", 25, "The payee name uses words common in refund or prize scams.")
         )
@@ -105,7 +109,7 @@ def check_upi(raw: str, ctx: BrandContext) -> tuple[list[Signal], dict]:
         signals.append(Signal("NON_INR_CURRENCY", 20, "The QR asks for a currency other than Indian rupees."))
 
     note = params.get("tn", "").strip()
-    if note and any(word in note.lower() for word in _LURE_WORDS):
+    if note and any(_has_word(note.lower(), word) for word in _LURE_WORDS):
         signals.append(Signal("LURE_IN_NOTE", 20, "The payment note uses words common in refund or prize scams."))
 
     payee = {

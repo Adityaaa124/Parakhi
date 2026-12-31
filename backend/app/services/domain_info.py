@@ -4,10 +4,11 @@ import asyncio
 import socket
 import ssl
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 
 import httpx
 
-from app.services.safe_fetch import FetchResult, safe_fetch
+from app.services.safe_fetch import FetchResult, UnsafeURLError, resolve_public_ip, safe_fetch
 from app.services.scoring import Signal
 
 RDAP_TIMEOUT = 4.0
@@ -38,10 +39,18 @@ async def domain_age_days(registered_domain: str) -> int | None:
 
 
 def tls_valid(hostname: str) -> bool | None:
-    """Check the certificate on port 443. Returns True/False, or None when unknown."""
+    """Check the certificate on port 443 for the real hostname. Returns True/False, or None.
+
+    Uses the same public-IP guard as safe_fetch: connect to the checked IP and
+    verify the certificate against the actual hostname (SNI and hostname check).
+    """
+    try:
+        ip = resolve_public_ip(hostname)
+    except UnsafeURLError:
+        return None
     try:
         context = ssl.create_default_context()
-        with socket.create_connection((hostname, 443), timeout=TLS_TIMEOUT) as sock, context.wrap_socket(
+        with socket.create_connection((ip, 443), timeout=TLS_TIMEOUT) as sock, context.wrap_socket(
             sock, server_hostname=hostname
         ):
             return True
@@ -75,7 +84,8 @@ async def network_signals(url: str, registered_domain: str) -> tuple[list[Signal
     elif age < YOUNG_DOMAIN_DAYS:
         signals.append(Signal("YOUNG_DOMAIN", 10, f"The domain is only about {age} days old."))
 
-    cert_ok = await asyncio.to_thread(tls_valid, registered_domain)
+    hostname = (urlsplit(url).hostname or "").lower().rstrip(".")
+    cert_ok = await asyncio.to_thread(tls_valid, hostname)
     if cert_ok is False:
         signals.append(Signal("BAD_CERTIFICATE", 25, "The site's security certificate is not valid."))
 

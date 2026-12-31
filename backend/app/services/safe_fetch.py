@@ -10,7 +10,7 @@ Rules:
 import ipaddress
 import socket
 from dataclasses import dataclass
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 
@@ -86,8 +86,20 @@ async def safe_fetch(url: str) -> FetchResult:
         async with httpx.AsyncClient(follow_redirects=False, timeout=TIMEOUT_SECONDS) as client:
             while True:
                 current, hostname = check_url_safety(current)
-                resolve_public_ip(hostname)
-                async with client.stream("GET", current) as response:
+                ip = resolve_public_ip(hostname)
+                # Connect to the checked IP. Keep the real Host header and SNI so
+                # a second DNS lookup cannot rebind the name to a private address.
+                original = urlsplit(current)
+                netloc = f"[{ip}]" if ":" in ip else ip
+                if original.port:
+                    netloc = f"{netloc}:{original.port}"
+                pinned_url = urlunsplit((original.scheme, netloc, original.path, original.query, ""))
+                async with client.stream(
+                    "GET",
+                    pinned_url,
+                    headers={"Host": hostname},
+                    extensions={"sni_hostname": hostname},
+                ) as response:
                     if response.status_code in (301, 302, 303, 307, 308):
                         location = response.headers.get("location")
                         if not location:
@@ -104,7 +116,7 @@ async def safe_fetch(url: str) -> FetchResult:
                             break
                     return FetchResult(
                         status=response.status_code,
-                        final_url=str(response.url),
+                        final_url=current,
                         redirects=redirects,
                         content_type=response.headers.get("content-type"),
                     )
