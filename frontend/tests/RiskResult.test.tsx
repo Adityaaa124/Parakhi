@@ -148,6 +148,32 @@ describe("RiskResult", () => {
     expect(screen.queryByText(/Receiving money never needs a UPI PIN/i)).not.toBeInTheDocument();
   });
 
+  it("resets the receive-money choice when a new UPI result loads", () => {
+    const first: ScanResult = {
+      ...result,
+      scan_id: "scan-one",
+      kind: "upi",
+      payee: { id: "first@bank", name_in_qr: "First Payee", amount: null, currency: null, note: null },
+    };
+    const second: ScanResult = {
+      ...result,
+      scan_id: "scan-two",
+      kind: "upi",
+      payee: { id: "second@bank", name_in_qr: "Second Payee", amount: null, currency: null, note: null },
+    };
+    const { rerender } = render(<RiskResult result={first} />);
+
+    fireEvent.click(screen.getByLabelText("Yes"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/Receiving money never needs a UPI PIN/i);
+
+    rerender(<RiskResult result={second} />);
+
+    expect(screen.getByText("second@bank")).toBeInTheDocument();
+    expect(screen.queryByText(/Receiving money never needs a UPI PIN/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Yes")).not.toBeChecked();
+    expect(screen.getByLabelText("No")).not.toBeChecked();
+  });
+
   it("keeps risk signals and shows the limited-check note for a mixed message", () => {
     render(
       <RiskResult

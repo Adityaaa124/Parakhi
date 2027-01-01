@@ -183,7 +183,8 @@ export default function RiskResult({
   sample?: boolean;
 }) {
   const meta = VERDICT_META[result.verdict];
-  const [expectingMoney, setExpectingMoney] = useState<"yes" | "no" | null>(null);
+  const [expecting, setExpecting] = useState<{ result: ScanResult; choice: "yes" | "no" } | null>(null);
+  const expectingMoney = expecting?.result === result ? expecting.choice : null;
   const riskSignals = result.signals.filter((signal) => signal.points > 0);
   const codes = new Set(result.signals.map((signal) => signal.code));
   const showAddress = result.kind === "url" && Boolean(input);
@@ -239,7 +240,7 @@ export default function RiskResult({
                     name="expecting-money"
                     value="yes"
                     checked={expectingMoney === "yes"}
-                    onChange={() => setExpectingMoney("yes")}
+                    onChange={() => setExpecting({ result, choice: "yes" })}
                   />
                   Yes
                 </label>
@@ -249,7 +250,7 @@ export default function RiskResult({
                     name="expecting-money"
                     value="no"
                     checked={expectingMoney === "no"}
-                    onChange={() => setExpectingMoney("no")}
+                    onChange={() => setExpecting({ result, choice: "no" })}
                   />
                   No
                 </label>
