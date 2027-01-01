@@ -51,6 +51,43 @@ def test_blueprint_safe_examples():
         assert codes.get("KYC_EXPIRY") is None
 
 
+def test_otp_request_is_not_suppressed_by_do_not_tell_anyone():
+    codes = codes_for("Share your OTP now to unblock account. Do not tell anyone.")
+    assert codes["OTP_REQUEST"] == 35
+
+
+def test_otp_request_after_do_not_tell_anyone_still_counts():
+    codes = codes_for("Do not tell anyone. Share your OTP now to unblock account.")
+    assert codes["OTP_REQUEST"] == 35
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Your OTP is 4821, do not share it with anyone.",
+        "Dear Customer, OTP 123456 for a transaction of INR 500 at Amazon. Do not share OTP with anyone.",
+        "SBI: OTP 4821 for login. Valid for 10 minutes. Do not share it with anyone.",
+        "Aapka OTP 4821 hai, ise kisi ko mat batayein",
+    ],
+)
+def test_genuine_otp_alerts_do_not_raise_otp_request(text):
+    codes = codes_for(text)
+    assert "OTP_REQUEST" not in codes
+    assert "PIN_REQUEST" not in codes
+    assert set(codes) <= {"OTP_MENTIONED"}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "HDFC Bank: Rs 500 debited from A/c XX1234 at Myntra on 01-01-2027. Not you? Call 18001600.",
+        "ICICI Bank: Salary of Rs 25,000 credited to your account XX5678.",
+    ],
+)
+def test_genuine_bank_alerts_have_no_risk_points(text):
+    assert codes_for(text) == {}
+
+
 def test_ml_points_are_capped_at_30():
     codes = codes_for("hi", prob=0.99)
     assert codes["ML_SUSPICIOUS_TEXT"] == 30

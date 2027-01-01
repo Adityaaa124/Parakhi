@@ -9,9 +9,9 @@ from dataclasses import dataclass, field
 
 # (brand name, official domains, UPI handle suffixes used by the brand)
 BRANDS: list[tuple[str, list[str], list[str]]] = [
-    ("State Bank of India", ["sbi.co.in", "onlinesbi.sbi"], ["sbi", "oksbi"]),
-    ("HDFC Bank", ["hdfcbank.com"], ["hdfcbank", "hdfcbankltd", "okhdfcbank"]),
-    ("ICICI Bank", ["icicibank.com"], ["icici", "icicibank", "okicici"]),
+    ("State Bank of India", ["sbi.co.in", "onlinesbi.sbi", "sbi.bank.in"], ["sbi", "oksbi"]),
+    ("HDFC Bank", ["hdfcbank.com", "hdfc.bank.in"], ["hdfcbank", "hdfcbankltd", "okhdfcbank"]),
+    ("ICICI Bank", ["icicibank.com", "icici.bank.in"], ["icici", "icicibank", "okicici"]),
     ("Axis Bank", ["axisbank.com"], ["axisb", "axl", "axisbank", "okaxis"]),
     ("Kotak Mahindra Bank", ["kotak.com", "kotakbank.com"], ["kotak"]),
     ("Punjab National Bank", ["pnbindia.in"], ["pnb"]),

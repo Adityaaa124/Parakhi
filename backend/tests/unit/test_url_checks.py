@@ -34,6 +34,43 @@ def test_official_domain_gets_verified_info_signal():
 @pytest.mark.parametrize(
     "url",
     [
+        "https://hdfc.bank.in/",
+        "https://www.hdfc.bank.in/personal",
+        "https://icici.bank.in/",
+        "https://www.icici.bank.in/",
+        "https://sbi.bank.in/",
+        "https://www.sbi.bank.in/",
+        "https://onlinesbi.sbi.bank.in/",
+    ],
+)
+def test_verified_official_bank_in_domains_are_not_flagged_as_lookalike(url):
+    codes = codes_for(url)
+    assert "VERIFIED_DOMAIN" in codes
+    assert "BRAND_LOOKALIKE" not in codes
+    assert "BANK_DOMAIN_UNVERIFIED" not in codes
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://examplebank.bank.in/login",
+        "https://not-sbi.bank.in/",
+        "https://hdfc.bank.in.evil.example/",
+    ],
+)
+def test_other_bank_in_domains_are_not_trusted_automatically(url):
+    assert "VERIFIED_DOMAIN" not in codes_for(url)
+
+
+def test_brand_name_on_another_bank_in_domain_is_still_a_lookalike():
+    codes = codes_for("https://hdfcbank.bank.in/")
+    assert "BRAND_LOOKALIKE" in codes
+    assert "VERIFIED_DOMAIN" not in codes
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
         "http://examplebank-kyc.example/verify",
         "http://hdfcbank.in/verify",
         "https://hdfcbank-login.com/",
@@ -73,6 +110,7 @@ def test_urgent_path_and_no_https_on_example_from_blueprint():
 def test_registered_domain_handles_co_in_and_bank_in():
     assert registered_domain("www.example.co.in")[0] == "example.co.in"
     assert registered_domain("net.examplebank.bank.in")[0] == "examplebank.bank.in"
+    assert registered_domain("onlinesbi.sbi.bank.in")[0] == "sbi.bank.in"
 
 
 @pytest.mark.parametrize("bad", ["", "   ", "ftp://example.com", "javascript:alert(1)", "http://a b.com"])
