@@ -1,6 +1,7 @@
 import { ChevronDown, CircleHelp, ExternalLink, PhoneCall, QrCode } from "lucide-react";
 import { useState } from "react";
 import type { Payee, ScanResult, Verdict } from "../api/types";
+import { Link } from "../router";
 import { VERDICT_META } from "../verdicts";
 
 const ACTIONS: Record<Verdict, string[]> = {
@@ -285,6 +286,9 @@ export default function RiskResult({
                 <ExternalLink aria-hidden="true" className="h-5 w-5" />
                 Report on cybercrime.gov.in
               </a>
+              <Link to="/already-paid" className="btn-secondary">
+                I already paid
+              </Link>
             </div>
           )}
         </div>

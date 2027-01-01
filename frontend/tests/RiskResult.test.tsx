@@ -46,6 +46,7 @@ describe("RiskResult", () => {
     expect(screen.getByText("The address imitates a bank name.")).toBeInTheDocument();
     expect(screen.queryByText("+35")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Call 1930" })).toHaveAttribute("href", "tel:1930");
+    expect(screen.getByRole("link", { name: "I already paid" })).toHaveAttribute("href", "/already-paid");
     const outsideDetails = container.textContent?.replace(container.querySelector("details")?.textContent ?? "", "");
     expect(outsideDetails).not.toContain("BRAND_LOOKALIKE");
   });
@@ -97,6 +98,7 @@ describe("RiskResult", () => {
     );
     expect(screen.getByRole("heading", { name: "No strong signs" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Call 1930" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "I already paid" })).not.toBeInTheDocument();
     expect(container.textContent ?? "").not.toMatch(/\bsafe\b/i);
   });
 

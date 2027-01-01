@@ -3,20 +3,20 @@ import { Link } from "../router";
 
 const STEPS = [
   {
-    title: "Stop and keep the evidence",
-    text: "Do not pay more or share more details. Keep screenshots of the chat, the number, the UPI ID and the payment receipt.",
+    title: "Call 1930 now",
+    text: "Call the national cyber fraud helpline at 1930. It works 24 hours a day. Tell them what happened and follow their advice.",
   },
   {
     title: "Tell your bank at once",
     text: "Call your bank's official number and ask them to block the payment or card. Use the number on your card or in the bank app.",
   },
   {
-    title: "Report on cybercrime.gov.in",
-    text: "File a complaint on the National Cyber Crime Reporting Portal. You can also report a suspicious link or UPI ID there.",
+    title: "Save the evidence",
+    text: "Do not pay more or share more details. Keep screenshots of the chat, the number, the UPI ID and the payment receipt.",
   },
   {
-    title: "Call 1930",
-    text: "Call the national cyber fraud helpline at 1930. It works 24 hours a day.",
+    title: "Report on cybercrime.gov.in",
+    text: "File a complaint on the National Cyber Crime Reporting Portal. You can also report a suspicious link or UPI ID there.",
   },
 ];
 
@@ -32,7 +32,7 @@ export default function Report() {
           <Flag className="h-6 w-6" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold leading-tight text-indigo sm:text-[30px]">Report fraud</h1>
+          <h1 className="text-[26px] font-bold leading-tight text-indigo sm:text-[30px]">I already paid</h1>
           <p className="mt-1 text-lg text-ink-soft">If you paid a scammer or shared your details, act now. Every hour counts.</p>
         </div>
       </div>
@@ -80,6 +80,25 @@ export default function Report() {
           <li>Transaction ID and time from your UPI app or bank message.</li>
           <li>Screenshots of the message, call or QR code.</li>
         </ul>
+      </section>
+
+      <section className="mt-7 rounded-xl border border-line bg-surface p-5" aria-labelledby="chakshu-heading">
+        <h2 id="chakshu-heading" className="text-xl font-bold text-indigo">
+          No money lost?
+        </h2>
+        <p className="mt-1 text-base text-ink-soft">
+          If you got a scam call, message or link but did not pay or share details, report it to Chakshu on the Sanchar
+          Saathi portal. You can report the phone number, message or link there.
+        </p>
+        <a
+          href="https://sancharsaathi.gov.in/sfc/"
+          target="_blank"
+          rel="noreferrer noopener"
+          className="btn-secondary mt-3"
+        >
+          <ExternalLink aria-hidden="true" className="h-5 w-5" />
+          Open Chakshu on sancharsaathi.gov.in
+        </a>
       </section>
     </div>
   );

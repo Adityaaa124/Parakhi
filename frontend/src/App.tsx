@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api/client";
 import type { ScanResult, User } from "./api/types";
-import { AlreadyPaidStrip, MobileNav, Sidebar, TopBar } from "./components/ShellParts";
+import { MobileNav, Sidebar, TopBar } from "./components/ShellParts";
 import Guide from "./pages/Guide";
 import History from "./pages/History";
 import Home, { type SavedResult, type Tab } from "./pages/Home";
@@ -91,8 +91,6 @@ export default function App() {
         <TopBar user={user} checking={checking} onLogout={() => void handleLogout()} />
 
         <main id="main" className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-28 pt-4 sm:px-6 sm:pt-5 lg:pb-10">
-          <AlreadyPaidStrip />
-
           {isHome && (
             <Home
               tab={homeTabFor(path)}
@@ -109,7 +107,7 @@ export default function App() {
 
           {path === "/guide" && <Guide />}
 
-          {path === "/report" && <Report />}
+          {(path === "/already-paid" || path === "/report") && <Report />}
 
           {path === "/history" &&
             (checking ? (
@@ -133,7 +131,13 @@ export default function App() {
               <SignInPanel title="Sign in to see this check." />
             ))}
 
-          {!isHome && path !== "/login" && path !== "/history" && path !== "/guide" && path !== "/report" && !detailMatch && (
+          {!isHome &&
+            path !== "/login" &&
+            path !== "/history" &&
+            path !== "/guide" &&
+            path !== "/report" &&
+            path !== "/already-paid" &&
+            !detailMatch && (
             <section className="mx-auto max-w-lg rounded-xl border border-line bg-surface px-5 py-8 text-center">
               <h1 className="text-xl font-bold text-indigo">This page does not exist.</h1>
               <Link to="/" className="btn-primary mt-4">

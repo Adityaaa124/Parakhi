@@ -1,4 +1,4 @@
-import { BookOpen, Flag, History, LogIn, PhoneCall, ScanSearch } from "lucide-react";
+import { BookOpen, Flag, History, LogIn, ScanSearch } from "lucide-react";
 import type { User } from "../api/types";
 import { Link } from "../router";
 
@@ -6,12 +6,13 @@ const NAV_ITEMS = [
   { to: "/", key: "check", label: "New check", icon: ScanSearch },
   { to: "/history", key: "history", label: "History", icon: History },
   { to: "/guide", key: "guide", label: "Scam guide", icon: BookOpen },
-  { to: "/report", key: "report", label: "Report fraud", icon: Flag },
+  { to: "/already-paid", key: "report", label: "Report fraud", icon: Flag },
 ];
 
 function isActive(key: string, path: string): boolean {
   if (key === "check") return path === "/" || path === "/qr" || path === "/message";
   if (key === "history") return path.startsWith("/history");
+  if (key === "report") return path === "/already-paid" || path === "/report";
   return path === `/${key}`;
 }
 
@@ -71,6 +72,12 @@ export function TopBar({
         </Link>
         <p className="hidden text-base text-ink-soft lg:block">Fraud checks for links, UPI payments and messages</p>
         <nav aria-label="Account" className="ml-auto flex items-center gap-2">
+          <Link
+            to="/already-paid"
+            className="inline-flex min-h-11 items-center whitespace-nowrap text-base font-semibold text-primary underline decoration-1 underline-offset-2"
+          >
+            I already paid
+          </Link>
           {!checking && user ? (
             <>
               <span className="hidden max-w-52 truncate text-base text-ink-soft sm:inline" title={user.email}>
@@ -121,23 +128,3 @@ export function MobileNav({ path }: { path: string }) {
   );
 }
 
-export function AlreadyPaidStrip() {
-  return (
-    <div className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line border-l-4 border-l-marigold bg-surface px-4 py-3 text-base">
-      <PhoneCall aria-hidden="true" className="h-5 w-5 shrink-0 text-indigo" />
-      <span className="font-semibold text-indigo">Already paid?</span>
-      <a href="tel:1930" className="font-semibold text-primary underline decoration-1 underline-offset-2">
-        Call 1930
-      </a>
-      <span className="text-ink-soft">or</span>
-      <a
-        href="https://cybercrime.gov.in"
-        target="_blank"
-        rel="noreferrer noopener"
-        className="font-semibold text-primary underline decoration-1 underline-offset-2"
-      >
-        report at cybercrime.gov.in
-      </a>
-    </div>
-  );
-}

@@ -9,5 +9,6 @@ describe("MobileNav", () => {
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual(["New check", "History", "Scam guide", "Report fraud"]);
     expect(within(nav).getByRole("link", { name: "New check" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Report fraud" })).toHaveAttribute("href", "/already-paid");
   });
 });
