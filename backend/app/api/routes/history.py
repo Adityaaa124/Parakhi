@@ -30,6 +30,7 @@ def _summary(scan) -> ScanSummary:
         subject=scan.subject,
         score=scan.score,
         verdict=scan.verdict,
+        limited_check=any(signal.code == "TEXT_NOT_FULLY_CHECKED" for signal in scan.signals),
         created_at=_iso(scan.created_at),
     )
 
@@ -77,7 +78,7 @@ def get_scan(scan_id: str, user: CurrentUser, db: DbSession):
             )
             for s in scan.signals
         ],
-        advice=advice_for(scan.verdict),
+        advice=advice_for(scan.verdict, limited_check=summary.limited_check),
     )
 
 

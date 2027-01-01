@@ -34,6 +34,7 @@ export interface ScanSummary {
   subject: string;
   score: number;
   verdict: Verdict;
+  limited_check: boolean;
   created_at: string;
 }
 

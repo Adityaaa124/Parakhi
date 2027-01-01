@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { HistoryPage } from "../api/types";
 import { Link } from "../router";
-import { KIND_META, VERDICT_META } from "../verdicts";
+import { KIND_META, verdictForSummary } from "../verdicts";
 
 function shortTime(iso: string): string {
   const date = new Date(iso);
@@ -79,7 +79,7 @@ export default function RecentChecks({ refreshKey = 0 }: { refreshKey?: number }
             <tbody>
               {data.items.map((scan) => {
                 const type = KIND_META[scan.kind];
-                const verdict = VERDICT_META[scan.verdict];
+                const verdict = verdictForSummary(scan.verdict, scan.limited_check);
                 const TypeIcon = type.Icon;
                 const VerdictIcon = verdict.Icon;
                 return (

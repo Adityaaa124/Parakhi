@@ -51,6 +51,7 @@ class ScanSummary(BaseModel):
     subject: str
     score: int
     verdict: Verdict
+    limited_check: bool = False
     created_at: str
 
 

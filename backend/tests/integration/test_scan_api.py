@@ -135,3 +135,34 @@ def test_feedback_validation(client, auth_client):
 def test_bad_scan_id_returns_404(client, auth_client):
     client, _ = auth_client
     assert client.get("/api/v1/scans/not-a-uuid").status_code == 404
+
+
+def test_history_flags_saved_limited_check_messages(auth_client, monkeypatch):
+    from app.api.routes import scan as scan_route
+
+    monkeypatch.setattr(scan_route, "predict_scam_probability", lambda _text: None)
+    client, _user = auth_client
+    limited = client.post(
+        "/api/v1/scan/message",
+        json={"text": "आपका खाता बंद हो जाएगा। तुरंत केवाईसी अपडेट करें।"},
+    ).json()
+    mixed = client.post(
+        "/api/v1/scan/message",
+        json={
+            "text": "आपका खाता बंद हो जाएगा। तुरंत यह लिंक खोलें http://sbi-kyc-verify.example/login"
+        },
+    ).json()
+    normal = client.post(
+        "/api/v1/scan/message",
+        json={"text": "Your OTP is 4821, do not share it with anyone."},
+    ).json()
+
+    assert limited["verdict"] == "no_strong_signs"
+    assert mixed["verdict"] in {"suspicious", "high_risk"}
+    response = client.get("/api/v1/scans")
+    assert response.status_code == 200
+    items = {item["id"]: item for item in response.json()["items"]}
+    assert items[limited["scan_id"]]["limited_check"] is True
+    assert items[mixed["scan_id"]]["limited_check"] is True
+    assert items[mixed["scan_id"]]["verdict"] == mixed["verdict"]
+    assert items[normal["scan_id"]]["limited_check"] is False

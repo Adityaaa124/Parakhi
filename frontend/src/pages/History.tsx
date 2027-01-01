@@ -4,7 +4,7 @@ import type { HistoryPage } from "../api/types";
 import BackButton from "../components/BackButton";
 import FeedbackActions from "../components/FeedbackActions";
 import { Link } from "../router";
-import { KIND_META, VERDICT_META } from "../verdicts";
+import { KIND_META, verdictForSummary } from "../verdicts";
 
 export default function History({ onChanged }: { onChanged?: () => void }) {
   const [data, setData] = useState<HistoryPage | null>(null);
@@ -76,7 +76,7 @@ export default function History({ onChanged }: { onChanged?: () => void }) {
       {!loading && data && data.items.length > 0 && (
         <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface px-4 sm:px-5">
           {data.items.map((scan) => {
-            const verdict = VERDICT_META[scan.verdict];
+            const verdict = verdictForSummary(scan.verdict, scan.limited_check);
             const kind = KIND_META[scan.kind];
             const VerdictIcon = verdict.Icon;
             const KindIcon = kind.Icon;

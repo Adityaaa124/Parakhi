@@ -17,6 +17,7 @@ describe("RecentChecks", () => {
           subject: "examplebank-kyc.example",
           score: 100,
           verdict: "high_risk" as const,
+          limited_check: false,
           created_at: "2026-12-31T14:14:00Z",
         },
       ],
@@ -34,5 +35,49 @@ describe("RecentChecks", () => {
     rerender(<RecentChecks refreshKey={1} />);
     await waitFor(() => expect(history).toHaveBeenCalledTimes(2));
     expect(await screen.findByText(/No saved checks yet/i)).toBeInTheDocument();
+  });
+
+  it("shows the limited-check label only when a saved message has no risk verdict", async () => {
+    const page = {
+      items: [
+        {
+          id: "scan-limited",
+          kind: "message" as const,
+          subject: "limited-message",
+          score: 0,
+          verdict: "no_strong_signs" as const,
+          limited_check: true,
+          created_at: "2026-12-31T14:14:00Z",
+        },
+        {
+          id: "scan-mixed",
+          kind: "message" as const,
+          subject: "mixed-message",
+          score: 45,
+          verdict: "suspicious" as const,
+          limited_check: true,
+          created_at: "2026-12-31T14:13:00Z",
+        },
+        {
+          id: "scan-normal",
+          kind: "message" as const,
+          subject: "normal-message",
+          score: 0,
+          verdict: "no_strong_signs" as const,
+          limited_check: false,
+          created_at: "2026-12-31T14:12:00Z",
+        },
+      ],
+      page: 1,
+      limit: 5,
+      total: 3,
+    };
+    vi.spyOn(api, "history").mockResolvedValue(page);
+
+    render(<RecentChecks />);
+
+    expect(await screen.findByText("We could not fully check this")).toBeInTheDocument();
+    expect(screen.getByText("Be careful")).toBeInTheDocument();
+    expect(screen.getByText("No strong signs")).toBeInTheDocument();
   });
 });

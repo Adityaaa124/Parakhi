@@ -1,4 +1,4 @@
-import { CircleCheck, Link2, MessageSquareText, OctagonX, QrCode, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleHelp, Link2, MessageSquareText, OctagonX, QrCode, TriangleAlert } from "lucide-react";
 import type { ScanResult, Verdict } from "./api/types";
 
 type Kind = ScanResult["kind"];
@@ -29,6 +29,18 @@ export const VERDICT_META: Record<
     textClass: "text-safe",
   },
 };
+
+export function verdictForSummary(verdict: Verdict, limitedCheck = false) {
+  const meta = VERDICT_META[verdict];
+  if (!limitedCheck || verdict !== "no_strong_signs") return meta;
+  return {
+    ...meta,
+    label: "We could not fully check this",
+    lead: "Most of this text is in a script our warning checks cannot read.",
+    Icon: CircleHelp,
+    textClass: "text-indigo",
+  };
+}
 
 export const KIND_META: Record<Kind, { label: string; Icon: typeof Link2 }> = {
   url: { label: "Link", Icon: Link2 },
