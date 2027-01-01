@@ -99,6 +99,66 @@ describe("RiskResult", () => {
     expect(screen.queryByRole("link", { name: "Call 1930" })).not.toBeInTheDocument();
     expect(container.textContent ?? "").not.toMatch(/\bsafe\b/i);
   });
+
+  const limitedSignal = {
+    code: "TEXT_NOT_FULLY_CHECKED",
+    points: 0,
+    message: "Most of the text uses a script our rules cannot read.",
+    category: "Coverage",
+    explanation:
+      "The warning checks mainly work on English and some Hindi words. Other scripts can contain scams that these rules may miss.",
+    severity: "info" as const,
+  };
+
+  it("shows the limited-check heading instead of No strong signs for mostly non-Latin text", () => {
+    const { container } = render(
+      <RiskResult
+        result={{
+          ...result,
+          kind: "message",
+          verdict: "no_strong_signs",
+          score: 0,
+          signals: [limitedSignal],
+          advice: "We could not fully check this text.",
+        }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "We could not fully check this" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "No strong signs" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Our checks found no strong warning signs.")).not.toBeInTheDocument();
+    const details = screen.getByText("Show details").closest("details");
+    expect(details).not.toBeNull();
+    expect(within(details as HTMLElement).getByText(/TEXT_NOT_FULLY_CHECKED/)).toBeInTheDocument();
+    expect(container.textContent ?? "").not.toMatch(/\bsafe\b/i);
+  });
+
+  it("keeps risk signals and shows the limited-check note for a mixed message", () => {
+    render(
+      <RiskResult
+        result={{
+          ...result,
+          kind: "message",
+          verdict: "suspicious",
+          score: 45,
+          signals: [
+            {
+              code: "APK_FILE",
+              points: 35,
+              message: "This message includes an Android app file (.apk).",
+              category: "Download",
+              explanation: "Android app files can install malware.",
+              severity: "high",
+            },
+            limitedSignal,
+          ],
+          advice: "Be careful.",
+        }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Be careful" })).toBeInTheDocument();
+    expect(screen.getByText("This message includes an Android app file (.apk).")).toBeInTheDocument();
+    expect(screen.getByText(/cannot fully check/i)).toBeInTheDocument();
+  });
 });
 
 describe("highlightAddress", () => {

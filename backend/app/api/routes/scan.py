@@ -34,6 +34,7 @@ def _result(
     payee: dict | None = None,
 ) -> ScanResult:
     score, verdict, out = combine(signals, blocklisted=blocklisted)
+    limited_check = any(signal.code == "TEXT_NOT_FULLY_CHECKED" for signal in signals)
     scan_id = None
     if user is not None:
         scan = scans_repo.create_scan(db, user.id, kind, subject, score, verdict, out)
@@ -44,7 +45,7 @@ def _result(
         score=score,
         verdict=verdict,
         signals=out,
-        advice=advice_for(verdict),
+        advice=advice_for(verdict, limited_check=limited_check),
         payee=PayeeOut(**payee) if payee else None,
     )
 

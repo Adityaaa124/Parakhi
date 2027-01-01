@@ -1,4 +1,4 @@
-import { ChevronDown, ExternalLink, PhoneCall, QrCode } from "lucide-react";
+import { ChevronDown, CircleHelp, ExternalLink, PhoneCall, QrCode } from "lucide-react";
 import type { Payee, ScanResult, Verdict } from "../api/types";
 import { VERDICT_META } from "../verdicts";
 
@@ -181,20 +181,28 @@ export default function RiskResult({
   sample?: boolean;
 }) {
   const meta = VERDICT_META[result.verdict];
-  const { Icon } = meta;
   const riskSignals = result.signals.filter((signal) => signal.points > 0);
   const codes = new Set(result.signals.map((signal) => signal.code));
   const showAddress = result.kind === "url" && Boolean(input);
+  const limitedCheck = result.kind === "message" && codes.has("TEXT_NOT_FULLY_CHECKED");
+  const limitedNoSigns = limitedCheck && result.verdict === "no_strong_signs";
+  const DisplayIcon = limitedNoSigns ? CircleHelp : meta.Icon;
+  const panelClass = limitedNoSigns ? "result-limited" : `result-${result.verdict}`;
+  const badgeClass = limitedNoSigns ? "bg-indigo text-white" : meta.badgeClass;
+  const heading = limitedNoSigns ? "We could not fully check this" : meta.label;
+  const lead = limitedNoSigns
+    ? "Most of this text is in a script our warning checks cannot read."
+    : meta.lead;
 
   return (
     <section
-      className={`result-panel result-${result.verdict} animate-result`}
+      className={`result-panel ${panelClass} animate-result`}
       aria-labelledby="result-verdict"
     >
       <div className="result-head">
         <div className="flex items-start justify-between gap-3">
-          <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${meta.badgeClass}`}>
-            <Icon className="h-7 w-7" />
+          <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${badgeClass}`}>
+            <DisplayIcon className="h-7 w-7" />
           </span>
           {sample && (
             <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-[13px] font-semibold text-ink-soft">
@@ -203,14 +211,19 @@ export default function RiskResult({
           )}
         </div>
         <h2 id="result-verdict" className="verdict-title mt-3 text-[32px] font-bold leading-tight sm:text-[36px]">
-          {meta.label}
+          {heading}
         </h2>
-        <p className="verdict-lead mt-0.5 text-lg font-medium">{meta.lead}</p>
+        <p className="verdict-lead mt-0.5 text-lg font-medium">{lead}</p>
       </div>
 
       <div className="space-y-5 p-5 sm:p-6">
         {result.payee && <PayeeBlock payee={result.payee} />}
         {showAddress && input && <AddressBlock input={input} codes={codes} />}
+        {limitedCheck && !limitedNoSigns && (
+          <p className="rounded-xl border border-line bg-paper px-4 py-3 text-base text-ink-soft">
+            Some of this text is in a script our rules cannot fully check. Warning signs may be missed.
+          </p>
+        )}
 
         <div>
           <h3 className="text-lg font-bold text-indigo">What to do now</h3>
@@ -253,7 +266,11 @@ export default function RiskResult({
               ))}
             </ul>
           ) : (
-            <p className="py-2 text-base">No warning signs were found in the checks we run.</p>
+            <p className="py-2 text-base">
+              {limitedCheck
+                ? "No warning signs were found in the checks we could run."
+                : "No warning signs were found in the checks we run."}
+            </p>
           )}
 
           <details className="group mt-2 border-t border-line pt-1">

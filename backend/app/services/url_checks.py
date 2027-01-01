@@ -30,6 +30,12 @@ URGENT_WORDS = (
 )
 
 _SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://")
+_APK_FILE_RE = re.compile(r"(?<![a-z0-9])[a-z0-9][a-z0-9_-]*\.apk(?![a-z0-9])", re.IGNORECASE)
+
+
+def has_apk_file(text: str) -> bool:
+    """True when text contains a .apk file name, not a plain word like 'apk'."""
+    return _APK_FILE_RE.search(text) is not None
 
 
 def normalize_url(raw: str) -> tuple[str, SplitResult]:
@@ -187,6 +193,9 @@ def check_url(raw: str, ctx: BrandContext) -> tuple[list[Signal], str, str]:
         signals.append(Signal("SUSPICIOUS_TLD", 10, "The domain ending is often used by scam sites."))
 
     path_and_query = (parts.path + "?" + parts.query).lower()
+    if has_apk_file(hostname + path_and_query):
+        signals.append(Signal("APK_FILE", 35, "The link points to an Android app file (.apk)."))
+
     for word in URGENT_WORDS:
         if word in path_and_query:
             signals.append(Signal("URGENT_PATH", 15, "The link asks you to verify or update details."))

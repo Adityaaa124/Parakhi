@@ -126,6 +126,12 @@ body {
   --verdict-line: var(--color-safe-line);
 }
 
+.result-limited {
+  --verdict: var(--color-indigo);
+  --verdict-bg: var(--color-paper);
+  --verdict-line: var(--color-line);
+}
+
 .result-panel {
   border: 1px solid var(--color-line);
   border-top: 5px solid var(--verdict);

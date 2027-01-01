@@ -75,6 +75,9 @@ SIGNAL_META: dict[str, tuple[str, str]] = {
     "EXCESSIVE_CAPS": ("Text style", "All-caps text is used to grab attention and rush you."),
     "MANY_EXCLAMATIONS": ("Text style", "Repeated exclamation marks add pressure; real notices rarely use them."),
     "ML_SUSPICIOUS_TEXT": ("Text classifier", "This is one signal only and adds limited points. Rules still lead the result."),
+    "APK_FILE": ("Download", "Android app files can install malware that can steal money or read your messages. Do not open or install files from an unknown link or message."),
+    "DIGITAL_ARREST": ("Message", "Real police, CBI and customs officers do not demand secrecy or money by phone or message to drop a case. Stop the call and check with an official number."),
+    "TEXT_NOT_FULLY_CHECKED": ("Coverage", "The warning checks mainly work on English and some Hindi words. Other scripts can contain scams that these rules may miss."),
 }
 
 
@@ -135,5 +138,10 @@ def combine(signals: list[Signal], *, blocklisted: bool = False) -> tuple[int, s
     return score, verdict, out
 
 
-def advice_for(verdict: str) -> str:
+def advice_for(verdict: str, *, limited_check: bool = False) -> str:
+    if limited_check and verdict == "no_strong_signs":
+        return (
+            "We could not fully check this text. Most of it is in a script our rules cannot read. "
+            "Do not treat this as a clean result. Verify the sender through an official channel."
+        )
     return ADVICE.get(verdict, ADVICE["suspicious"])

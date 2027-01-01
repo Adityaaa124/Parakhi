@@ -4,7 +4,7 @@ import re
 
 from app.services.brands import BrandContext
 from app.services.scoring import MAX_SCORE, ML_MAX_POINTS, Signal
-from app.services.url_checks import check_url
+from app.services.url_checks import check_url, has_apk_file
 
 _URL_RE = re.compile(r"(?:https?://|www\.)[^\s<>\"']{4,500}", re.IGNORECASE)
 
@@ -19,6 +19,35 @@ _REWARD_WORDS = (
     "gift worth", "claim now", "free gift", "lucky draw", "reward points",
 )
 _LOAN_WORDS = ("instant loan", "pre-approved loan", "loan approved", "personal loan", "loan offer")
+
+_AUTHORITY_CLAIM_RE = re.compile(
+    r"\b(?:this is|i am|we are|calling from|from)\s+(?:a\s+|an\s+|the\s+)?"
+    r"(?:police|cbi|customs|central bureau of investigation)\b"
+    r"|\b(?:police|cbi|customs|central bureau of investigation)\s+"
+    r"(?:officer|official|department|team|investigation|case|notice|complaint)\b",
+    re.IGNORECASE,
+)
+_ARREST_THREAT_RE = re.compile(
+    r"\b(?:you|your)\b.{0,40}\b(?:arrest|arrested|jail|prison|warrant|fir)\b"
+    r"|\b(?:arrest|warrant|fir|case)\b.{0,40}\b(?:against you|in your name|for you)\b"
+    r"|\b(?:we will|they will|police will|cbi will|customs will)\s+arrest\b",
+    re.IGNORECASE,
+)
+_SECRECY_RE = re.compile(
+    r"\b(?:do not|don't|never)\s+(?:tell|inform|involve)\b.{0,40}\b(?:anyone|anybody|family|police|bank)\b"
+    r"|\bkeep\s+(?:this|it)\s+(?:secret|confidential|private|between us)\b"
+    r"|\b(?:stay|remain)\s+on\s+(?:the\s+)?(?:call|line)\b"
+    r"|\bdo not\s+(?:disconnect|hang up|end the call)\b"
+    r"|\b(?:no one|nobody)\s+(?:should|must)\s+know\b",
+    re.IGNORECASE,
+)
+_MONEY_TRANSFER_RE = re.compile(
+    r"\b(?:send|transfer|deposit|pay)\b.{0,50}\b"
+    r"(?:money|amount|rs|inr|rupees|fee|fine|funds?|balance|account|\d{3,})\b"
+    r"|\b(?:rtgs|neft|imps)\b"
+    r"|\bpay\s+(?:now|immediately|to unlock|to close)\b",
+    re.IGNORECASE,
+)
 
 
 _CLAUSE_SPLIT_RE = re.compile(r"[.!?;\n]+|,\s*|\b(?:but|instead|however|yet|so|then)\b")
@@ -58,6 +87,16 @@ def _split_clauses(text: str) -> list[str]:
 def _asks_to_share(clauses: list[str]) -> bool:
     """True when some clause has a share verb that is not negated in that clause."""
     return any(_has_any(clause, _VERBS_SHARE) and not _NEGATION_RE.search(clause) for clause in clauses)
+
+
+def _is_mostly_non_latin(text: str) -> bool:
+    """True when most letters are outside the Latin script, after removing links."""
+    without_urls = _URL_RE.sub(" ", text)
+    letters = [ch for ch in without_urls if ch.isalpha()]
+    if len(letters) < 4:
+        return False
+    latin = sum(ch.isascii() for ch in letters)
+    return latin * 2 < len(letters)
 
 
 def extract_urls(text: str, limit: int = 5) -> list[str]:
@@ -115,6 +154,22 @@ def check_message(
     if _has_any(lowered, payment_words):
         signals.append(Signal("PAYMENT_REQUEST", 25, "It asks you to send money or scan a QR. Receiving money never needs a PIN."))
 
+    if has_apk_file(text):
+        signals.append(Signal("APK_FILE", 35, "This message includes an Android app file (.apk)."))
+
+    if _AUTHORITY_CLAIM_RE.search(lowered) and (
+        _ARREST_THREAT_RE.search(lowered)
+        or _SECRECY_RE.search(lowered)
+        or _MONEY_TRANSFER_RE.search(lowered)
+    ):
+        signals.append(
+            Signal(
+                "DIGITAL_ARREST",
+                40,
+                "It claims to be police, CBI or customs and uses an arrest threat, secrecy or a money demand.",
+            )
+        )
+
     letters = [ch for ch in text if ch.isalpha()]
     if len(letters) > 20 and sum(ch.isupper() for ch in letters) / len(letters) >= 0.6:
         signals.append(Signal("EXCESSIVE_CAPS", 5, "It is written mostly in capital letters, which is common in scam messages."))
@@ -122,7 +177,12 @@ def check_message(
     if "!!" in text:
         signals.append(Signal("MANY_EXCLAMATIONS", 5, "It uses many exclamation marks."))
 
-    seen_url_codes: set[str] = set()
+    if _is_mostly_non_latin(text):
+        signals.append(
+            Signal("TEXT_NOT_FULLY_CHECKED", 0, "Most of the text uses a script our rules cannot read.")
+        )
+
+    seen_url_codes: set[str] = {signal.code for signal in signals}
     for url in extract_urls(text):
         try:
             url_signals, _url, _reg = check_url(url, ctx)
