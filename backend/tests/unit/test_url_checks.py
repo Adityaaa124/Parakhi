@@ -69,6 +69,46 @@ def test_brand_name_on_another_bank_in_domain_is_still_a_lookalike():
 
 
 @pytest.mark.parametrize(
+    "domain",
+    [domain for _name, domains, _handles in BRANDS for domain in domains if domain.endswith(".bank.in")],
+)
+def test_every_declared_bank_in_domain_is_verified(domain):
+    codes = codes_for(f"https://{domain}/")
+    assert "VERIFIED_DOMAIN" in codes
+    assert "BRAND_LOOKALIKE" not in codes
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://indianbank-kyc.com/",
+        "https://centralbank-login.com/",
+        "https://ucobank-kyc.com/",
+        "https://iob-verify.com/",
+        "https://jkb-kyc.com/",
+    ],
+)
+def test_new_bank_name_lookalikes_are_flagged(url):
+    assert "BRAND_LOOKALIKE" in codes_for(url)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://indian.com/",
+        "https://central.com/",
+        "https://city.com/",
+        "https://south.com/",
+        "https://post.com/",
+        "https://payments.com/",
+        "https://karnataka.com/",
+    ],
+)
+def test_common_words_do_not_become_bank_lookalikes(url):
+    assert "BRAND_LOOKALIKE" not in codes_for(url)
+
+
+@pytest.mark.parametrize(
     "url",
     [
         "http://examplebank-kyc.example/verify",
