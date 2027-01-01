@@ -10,6 +10,10 @@ interface Props {
   onCheckingChange?: (checking: boolean) => void;
 }
 
+function isHttpLink(value: string): boolean {
+  return /^https?:\/\//i.test(value);
+}
+
 function decodeImage(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -61,14 +65,20 @@ export default function QrScanner({ onResult, initialValue = "", onCheckingChang
       setError("Paste a UPI link, scan a QR code or upload an image first.");
       return;
     }
-    if (value.length > 1024) {
-      setError("This UPI link is too long to be valid. Maximum is 1024 characters.");
+    const httpLink = isHttpLink(value);
+    const maxLength = httpLink ? 2048 : 1024;
+    if (value.length > maxLength) {
+      setError(
+        httpLink
+          ? "This link is too long to be valid. Maximum is 2048 characters."
+          : "This UPI link is too long to be valid. Maximum is 1024 characters.",
+      );
       return;
     }
     setLoading(true);
     onCheckingChange?.(true);
     try {
-      const result = await api.scanUpi(value);
+      const result = httpLink ? await api.scanUrl(value) : await api.scanUpi(value);
       onResult(result, value);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
@@ -228,7 +238,7 @@ export default function QrScanner({ onResult, initialValue = "", onCheckingChang
               Scan with camera
             </button>
           )}
-          <p className="hint mt-1.5">The camera stays on your device. Only the decoded UPI link is sent.</p>
+          <p className="hint mt-1.5">The camera stays on your device. Only the decoded text is sent.</p>
         </div>
 
         <div>

@@ -61,6 +61,7 @@ SIGNAL_META: dict[str, tuple[str, str]] = {
     "AMOUNT_INVALID": ("Payment", "The amount is not a normal number."),
     "NON_INR_CURRENCY": ("Payment", "The QR asks for a currency other than Indian rupees."),
     "LURE_IN_NOTE": ("Payment", "The payment note uses words common in refund or prize scams."),
+    "UPI_MANDATE": ("Payment", "An autopay mandate can take repeated debits from your account. Approve it only if you set it up knowingly."),
     # Message rules
     "KYC_EXPIRY": ("Message", "Banks rarely ask for KYC updates through a link in an SMS. Check the bank app yourself."),
     "ACCOUNT_BLOCK_THREAT": ("Message", "A real bank does not block an account at short notice over SMS. This threat pushes you to act before you check."),

@@ -19,7 +19,7 @@ def _has_word(text: str, word: str) -> bool:
 
 
 def check_upi(raw: str, ctx: BrandContext) -> tuple[list[Signal], dict]:
-    """Parse a upi://pay string and return (signals, payee). Raises ValueError on bad input."""
+    """Parse a upi://pay or upi://mandate string and return (signals, payee). Raises ValueError on bad input."""
     text = (raw or "").strip()
     if not text:
         raise ValueError("payload is required")
@@ -28,8 +28,17 @@ def check_upi(raw: str, ctx: BrandContext) -> tuple[list[Signal], dict]:
         raise ValueError("This is not a UPI link. It must start with upi://.")
     path = (parts.path or "").strip("/").lower()
     netloc = (parts.netloc or "").lower()
-    if (path and path != "pay") or (netloc and netloc != "pay"):
-        raise ValueError("Only UPI payment links (upi://pay) are supported.")
+    kind = path or netloc
+    if (
+        (path and path not in {"pay", "mandate"})
+        or (netloc and netloc not in {"pay", "mandate"})
+        or (path and netloc and path != netloc)
+        or not kind
+    ):
+        raise ValueError(
+            "Only UPI payment links (upi://pay) and autopay mandates (upi://mandate) are supported."
+        )
+    is_mandate = kind == "mandate"
 
     pairs = parse_qsl(parts.query, keep_blank_values=True)
     keys = [k.lower() for k, _ in pairs]
@@ -45,6 +54,14 @@ def check_upi(raw: str, ctx: BrandContext) -> tuple[list[Signal], dict]:
         Signal("UPI_SENDS_MONEY", 0, "This is a payment request. Paying sends money out of your account. A UPI PIN is never needed to receive money."),
         Signal("PAYEE_NAME_UNVERIFIED", 0, "The name in a QR is chosen by whoever made the QR. Confirm the name your UPI app shows before you pay."),
     ]
+    if is_mandate:
+        signals.append(
+            Signal(
+                "UPI_MANDATE",
+                30,
+                "This is an autopay mandate. It can take repeated debits from your account. Approve it only if you set it up yourself.",
+            )
+        )
 
     if len(keys) != len(set(keys)):
         signals.append(Signal("REPEATED_FIELDS", 20, "The link repeats some fields, which can trick UPI apps."))

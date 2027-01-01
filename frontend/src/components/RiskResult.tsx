@@ -1,4 +1,5 @@
 import { ChevronDown, CircleHelp, ExternalLink, PhoneCall, QrCode } from "lucide-react";
+import { useState } from "react";
 import type { Payee, ScanResult, Verdict } from "../api/types";
 import { VERDICT_META } from "../verdicts";
 
@@ -181,6 +182,7 @@ export default function RiskResult({
   sample?: boolean;
 }) {
   const meta = VERDICT_META[result.verdict];
+  const [expectingMoney, setExpectingMoney] = useState<"yes" | "no" | null>(null);
   const riskSignals = result.signals.filter((signal) => signal.points > 0);
   const codes = new Set(result.signals.map((signal) => signal.code));
   const showAddress = result.kind === "url" && Boolean(input);
@@ -223,6 +225,42 @@ export default function RiskResult({
           <p className="rounded-xl border border-line bg-paper px-4 py-3 text-base text-ink-soft">
             Some of this text is in a script our rules cannot fully check. Warning signs may be missed.
           </p>
+        )}
+
+        {result.kind === "upi" && (
+          <div className="rounded-xl border border-line bg-paper px-4 py-3">
+            <fieldset>
+              <legend className="text-base font-semibold text-indigo">Are you expecting to receive money?</legend>
+              <div className="mt-2 flex flex-wrap gap-4">
+                <label className="inline-flex min-h-11 items-center gap-2 text-base">
+                  <input
+                    type="radio"
+                    name="expecting-money"
+                    value="yes"
+                    checked={expectingMoney === "yes"}
+                    onChange={() => setExpectingMoney("yes")}
+                  />
+                  Yes
+                </label>
+                <label className="inline-flex min-h-11 items-center gap-2 text-base">
+                  <input
+                    type="radio"
+                    name="expecting-money"
+                    value="no"
+                    checked={expectingMoney === "no"}
+                    onChange={() => setExpectingMoney("no")}
+                  />
+                  No
+                </label>
+              </div>
+            </fieldset>
+            {expectingMoney === "yes" && (
+              <p role="alert" className="mt-3 rounded-xl border border-risk-line bg-risk-bg px-4 py-3 text-base text-risk">
+                <strong>Stop.</strong> Receiving money never needs a UPI PIN. If someone asks for your PIN to receive
+                money, do not share it.
+              </p>
+            )}
+          </div>
         )}
 
         <div>

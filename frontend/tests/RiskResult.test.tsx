@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import RiskResult, { highlightAddress } from "../src/components/RiskResult";
 import type { ScanResult } from "../src/api/types";
@@ -130,6 +130,20 @@ describe("RiskResult", () => {
     expect(details).not.toBeNull();
     expect(within(details as HTMLElement).getByText(/TEXT_NOT_FULLY_CHECKED/)).toBeInTheDocument();
     expect(container.textContent ?? "").not.toMatch(/\bsafe\b/i);
+  });
+
+  it("asks on every UPI result whether money is expected and warns only on yes", () => {
+    render(<RiskResult result={{ ...result, kind: "upi", payee: null }} />);
+
+    const group = screen.getByRole("group", { name: "Are you expecting to receive money?" });
+    expect(group).toBeInTheDocument();
+    expect(screen.queryByText(/Receiving money never needs a UPI PIN/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Yes"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/Receiving money never needs a UPI PIN/i);
+
+    fireEvent.click(screen.getByLabelText("No"));
+    expect(screen.queryByText(/Receiving money never needs a UPI PIN/i)).not.toBeInTheDocument();
   });
 
   it("keeps risk signals and shows the limited-check note for a mixed message", () => {
